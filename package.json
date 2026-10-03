@@ -5,8 +5,8 @@
   "main": "server.js",
   "type": "module",
   "scripts": {
-    "dev": "nodemon --cwd server server.js",
-    "start": "node server/server.js"
+"dev": "nodemon --cwd server server.js",
+"start": "node server/server.js"
   },
   "dependencies": {
     "@tensorflow/tfjs": "^4.22.0",
@@ -21,6 +21,7 @@
     "multer": "^2.2.0"
   },
   "devDependencies": {
+    "jest": "^30.5.2",
     "nodemon": "^3.1.0"
   }
 }
