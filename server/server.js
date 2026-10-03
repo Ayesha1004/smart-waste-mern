@@ -8,6 +8,9 @@ import adminRoutes from "./routes/adminRoutes.js";
 import trashReportRoutes from "./routes/trashReportRoutes.js";
 import path from "path";
 import { fileURLToPath } from "url";
+import dns from 'dns';
+
+dns.setServers(["1.1.1.1", "8.8.8.8"]);
 
 dotenv.config();
 connectDB();
