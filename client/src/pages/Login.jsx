@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
@@ -17,8 +17,12 @@ export default function Login() {
     setSubmitting(true);
     try {
       const loggedInUser = await login(email, password);
-      navigate(loggedInUser.role === "admin" ? "/admin" : "/");
-      
+      if (loggedInUser.role === "admin") {
+        logout();
+        setError("Admin accounts must sign in at the admin login page.");
+        return;
+      }
+      navigate("/");
     } catch (err) {
       setError(err.response?.data?.message || "Login failed");
     } finally {

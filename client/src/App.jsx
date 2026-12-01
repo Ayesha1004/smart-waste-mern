@@ -13,6 +13,7 @@ import ReportDetail from "./pages/ReportDetail";
 import ManageRoutes from "./pages/admin/ManageRoutes";
 import AdminReports from "./pages/admin/AdminReports";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminLogin from "./pages/admin/AdminLogin";
 
 
 
@@ -23,6 +24,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
 
         <Route
           path="/"

@@ -6,8 +6,9 @@ export default function Navbar() {
   const navigate = useNavigate();
 
   function handleLogout() {
+    const wasAdmin = role === "admin";
     logout();
-    navigate("/login");
+    navigate(wasAdmin ? "/admin/login" : "/login");
   }
 
   if (!isAuthenticated) return null; // Login/Register pages render without a navbar

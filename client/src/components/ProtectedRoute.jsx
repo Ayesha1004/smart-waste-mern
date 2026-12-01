@@ -9,7 +9,10 @@ export default function ProtectedRoute({ children, roles }) {
 
   if (loading) return <div className="page-loading">Loading...</div>;
 
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    const adminOnly = roles && roles.includes("admin") && !roles.includes("resident");
+    return <Navigate to={adminOnly ? "/admin/login" : "/login"} replace />;
+  }
 
   if (roles && !roles.includes(role)) return <Navigate to="/" replace />;
 

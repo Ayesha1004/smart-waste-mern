@@ -23,8 +23,9 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem("authToken");
-      if (window.location.pathname !== "/login") {
-        window.location.href = "/login";
+      const path = window.location.pathname;
+      if (path !== "/login" && path !== "/admin/login") {
+        window.location.href = path.startsWith("/admin") ? "/admin/login" : "/login";
       }
     }
     return Promise.reject(error);
