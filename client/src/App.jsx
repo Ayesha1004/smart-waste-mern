@@ -12,6 +12,7 @@ import MyReports from "./pages/MyReports";
 import ReportDetail from "./pages/ReportDetail";
 import ManageRoutes from "./pages/admin/ManageRoutes";
 import AdminReports from "./pages/admin/AdminReports";
+import AdminDashboard from "./pages/admin/AdminDashboard";
 
 
 
@@ -36,6 +37,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <Profile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute roles={["admin"]}>
+              <AdminDashboard />
             </ProtectedRoute>
           }
         />

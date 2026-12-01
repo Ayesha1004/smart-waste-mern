@@ -26,6 +26,7 @@ export default function Navbar() {
           <>
             <span className="navbar-divider">|</span>
             <Link to="/admin/users">Manage Users</Link>
+            <Link to="/admin">Dashboard</Link>
             <Link to="/admin/routes">Manage Routes</Link>
           </>
         )}

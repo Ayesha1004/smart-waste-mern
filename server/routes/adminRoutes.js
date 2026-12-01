@@ -11,6 +11,7 @@ import {
   adminCorrectReportLabel,
   adminDeleteReport,
 } from "../controllers/trashReportController.js";
+import { getDashboardStats } from "../controllers/dashboardController.js";
 
 const router = express.Router();
 
@@ -18,6 +19,7 @@ const router = express.Router();
 router.use(protect, authorize("admin"));
 
 router.get("/users", adminGetAllUsers);
+router.get("/dashboard-stats", getDashboardStats);
 router.get("/users/:id", adminGetUserById);
 router.get("/reports", adminGetAllReports);
 router.put("/reports/:id/correct", adminCorrectReportLabel);

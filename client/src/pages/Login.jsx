@@ -16,8 +16,9 @@ export default function Login() {
     setError(null);
     setSubmitting(true);
     try {
-      await login(email, password);
-      navigate("/");
+      const loggedInUser = await login(email, password);
+      navigate(loggedInUser.role === "admin" ? "/admin" : "/");
+      
     } catch (err) {
       setError(err.response?.data?.message || "Login failed");
     } finally {
