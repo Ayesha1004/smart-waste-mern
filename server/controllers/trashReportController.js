@@ -232,6 +232,11 @@ export async function adminGetAllReports(req, res) {
     const filter = {};
     if (req.query.status) filter.status = req.query.status;
     if (req.query.needsReview === "true") filter.needsReview = true;
+    if (req.query.wasteType) filter.wasteType = req.query.wasteType;
+    if (req.query.city) {
+      const escaped = String(req.query.city).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.city = new RegExp(escaped, "i");
+    }
 
     const reports = await TrashReport.find(filter)
       .sort({ reportedAt: -1 })

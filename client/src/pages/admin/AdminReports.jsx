@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api, { assetUrl } from "../../services/api";
 
+const STATUSES = ["Pending", "InProgress", "Completed"];
 const WASTE_TYPES = ["cardboard", "glass", "metal", "paper", "plastic", "trash"];
 
 export default function AdminReports() {
@@ -8,22 +9,57 @@ export default function AdminReports() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  async function loadReports() {
-    setLoading(true);
-    try {
-      const res = await api.get("/admin/reports"); // no params — everything, by default
-      setReports(res.data.reports);
-      setError(null);
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to load reports");
-    } finally {
-      setLoading(false);
+  const [cityInput, setCityInput] = useState(""); // what's typed; `city` below is the debounced value
+  const [filters, setFilters] = useState({ city: "", status: "", wasteType: "", needsReview: false });
+
+  // Debounce only the free-text field; selects/checkbox apply immediately
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const city = cityInput.trim();
+      setFilters((prev) => (prev.city === city ? prev : { ...prev, city }));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [cityInput]);
+
+  // Fetch whenever the applied filters change. The `cancelled` flag drops
+  // responses from superseded requests (and from an unmounted component).
+  useEffect(() => {
+    let cancelled = false;
+    async function loadReports() {
+      setLoading(true);
+      try {
+        const params = {};
+        if (filters.city) params.city = filters.city;
+        if (filters.status) params.status = filters.status;
+        if (filters.wasteType) params.wasteType = filters.wasteType;
+        if (filters.needsReview) params.needsReview = "true";
+        const res = await api.get("/admin/reports", { params });
+        if (cancelled) return;
+        setReports(res.data.reports);
+        setError(null);
+      } catch (err) {
+        if (cancelled) return;
+        setError(err.response?.data?.message || "Failed to load reports");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
+    loadReports();
+    return () => {
+      cancelled = true;
+    };
+  }, [filters]);
+
+  function updateFilter(key, value) {
+    setFilters((prev) => ({ ...prev, [key]: value }));
   }
 
-  useEffect(() => {
-    loadReports();
-  }, []);
+  function clearFilters() {
+    setCityInput("");
+    setFilters({ city: "", status: "", wasteType: "", needsReview: false });
+  }
+
+  const hasFilters = filters.city || filters.status || filters.wasteType || filters.needsReview;
 
   async function handleCorrect(reportId, newType) {
     try {
@@ -48,7 +84,39 @@ export default function AdminReports() {
     <div className="page">
       <div className="page-header">
         <h2>Manage Reports</h2>
-        <p>{reports.length} total report{reports.length !== 1 ? "s" : ""} — no filters, everything shown</p>
+        <p>{reports.length} report{reports.length !== 1 ? "s" : ""}{hasFilters ? " matching filters" : ""}</p>
+      </div>
+
+      <div className="route-filter-bar">
+        <input
+          type="text"
+          placeholder="Filter by city"
+          value={cityInput}
+          onChange={(e) => setCityInput(e.target.value)}
+        />
+        <select value={filters.status} onChange={(e) => updateFilter("status", e.target.value)}>
+          <option value="">All statuses</option>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
+        </select>
+        <select value={filters.wasteType} onChange={(e) => updateFilter("wasteType", e.target.value)}>
+          <option value="">All waste types</option>
+          {WASTE_TYPES.map((t) => (
+            <option key={t} value={t}>{t}</option>
+          ))}
+        </select>
+        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+          <input
+            type="checkbox"
+            checked={filters.needsReview}
+            onChange={(e) => updateFilter("needsReview", e.target.checked)}
+          />
+          Flagged only
+        </label>
+        {hasFilters && (
+          <button onClick={clearFilters}>Clear</button>
+        )}
       </div>
 
       {error && <div className="alert-error">{error}</div>}
@@ -104,7 +172,7 @@ export default function AdminReports() {
             ))}
             {reports.length === 0 && (
               <tr>
-                <td colSpan={7} className="admin-table-empty">No reports yet.</td>
+                <td colSpan={7} className="admin-table-empty">{hasFilters ? "No reports match these filters." : "No reports yet."}</td>
               </tr>
             )}
           </tbody>
