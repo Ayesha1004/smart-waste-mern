@@ -32,4 +32,11 @@ api.interceptors.response.use(
   }
 );
 
+// Absolute URL for server-hosted files (e.g. uploaded report images). The server
+// serves them from its root, so strip the trailing "/api" from the API base URL.
+export function assetUrl(path) {
+  const origin = api.defaults.baseURL.replace(/\/api\/?$/, "");
+  return `${origin}${path}`;
+}
+
 export default api;

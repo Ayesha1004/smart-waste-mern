@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import api from "../services/api";
+import api, { assetUrl } from "../services/api";
 import MapPicker from "../components/MapPicker";
 
 export default function ReportDetail() {
@@ -28,7 +28,7 @@ export default function ReportDetail() {
       <div className="upload-layout" style={{ marginTop: "1rem" }}>
         <div className="upload-form-panel">
           <img
-            src={`http://localhost:5000${report.imageUrl}`}
+            src={assetUrl(report.imageUrl)}
             alt=""
             className="report-detail-image"
           />

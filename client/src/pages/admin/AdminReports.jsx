@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import api from "../../services/api";
+import api, { assetUrl } from "../../services/api";
 
 const WASTE_TYPES = ["cardboard", "glass", "metal", "paper", "plastic", "trash"];
 
@@ -73,7 +73,7 @@ export default function AdminReports() {
               <tr key={r._id}>
                 <td>
                   <img
-                    src={`http://localhost:5000${r.imageUrl}`}
+                    src={assetUrl(r.imageUrl)}
                     alt=""
                     style={{ width: 48, height: 48, objectFit: "cover", borderRadius: 4 }}
                   />
