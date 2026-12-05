@@ -23,12 +23,20 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem("authToken");
-      if (window.location.pathname !== "/login") {
-        window.location.href = "/login";
+      const path = window.location.pathname;
+      if (path !== "/login" && path !== "/admin/login") {
+        window.location.href = path.startsWith("/admin") ? "/admin/login" : "/login";
       }
     }
     return Promise.reject(error);
   }
 );
+
+// Absolute URL for server-hosted files (e.g. uploaded report images). The server
+// serves them from its root, so strip the trailing "/api" from the API base URL.
+export function assetUrl(path) {
+  const origin = api.defaults.baseURL.replace(/\/api\/?$/, "");
+  return `${origin}${path}`;
+}
 
 export default api;

@@ -29,6 +29,13 @@ export function AuthProvider({ children }) {
     return res.data.user;
   }
 
+  async function adminLogin(email, password) {
+    const res = await api.post("/auth/admin-login", { email, password });
+    localStorage.setItem("authToken", res.data.token);
+    setUser(res.data.user);
+    return res.data.user;
+  }
+
   async function register(fullName, email, password) {
     const res = await api.post("/auth/register", { fullName, email, password });
     localStorage.setItem("authToken", res.data.token);
@@ -48,6 +55,7 @@ export function AuthProvider({ children }) {
     isAuthenticated: !!user,
     role: user?.role,
     login,
+    adminLogin,
     register,
     logout,
   };

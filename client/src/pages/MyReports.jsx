@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api from "../services/api";
+import api, { assetUrl } from "../services/api";
 
 const FILTERS = ["All", "Pending", "InProgress", "Completed"];
 
@@ -44,7 +44,7 @@ export default function MyReports() {
         <div className="report-list">
           {reports.map((r) => (
             <Link to={`/my-reports/${r._id}`} key={r._id} className="report-card">
-              <img src={`http://localhost:5000${r.imageUrl}`} alt="" className="report-thumb" />
+              <img src={assetUrl(r.imageUrl)} alt="" className="report-thumb" />
               <div className="report-card-body">
                 <p className="report-card-desc">{r.description || `Reported: ${r.wasteType}`}</p>
                 <p className="report-card-meta">
