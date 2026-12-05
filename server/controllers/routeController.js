@@ -2,7 +2,7 @@ import Route from "../models/Route.js";
 import TrashReport from "../models/TrashReport.js";
 import { optimizeRoute } from "../services/routeOptimizer.js";
 
-const DEPOT = { latitude: 24.8607, longitude: 67.0011 }; // Rawalpindi, adjust to your actual depot
+const DEPOT = { latitude: 25.027917, longitude: 67.026833 }; //jam chakro landfill
 const DEPOT_CITY = "Karachi";
 
 
@@ -60,16 +60,56 @@ export async function getRouteById(req, res) {
  */
 export async function createOptimizedRoute(req, res) {
   try {
-    const { city, wasteType, vehicleCapacity = 0 } = req.body;
+    const {
+      city,
+      wasteType,
+      vehicleCapacity = 0,
+    } = req.body;
 
-    const reportFilter = { status: "Pending" };
-    if (city) reportFilter.city = { $regex: new RegExp(`^${city.trim()}$`, "i") };
-    if (wasteType) reportFilter.wasteType = { $regex: new RegExp(`^${wasteType.trim()}$`, "i") };
+    const capacity = Number(vehicleCapacity);
+
+    if (!Number.isInteger(capacity) || capacity < 0) {
+      return res.status(400).json({
+        message: "Vehicle capacity must be a non-negative integer",
+      });
+    }
+
+    // Find reports already assigned to active routes.
+    const assignedReportIds = await Route.distinct(
+      "stops.reportId",
+      {
+        status: {
+          $in: ["Pending", "InProgress"],
+        },
+      }
+    );
+
+    // Only retrieve pending and unassigned reports.
+    const reportFilter = {
+      status: "Pending",
+      _id: {
+        $nin: assignedReportIds,
+      },
+    };
+
+    if (city) {
+      reportFilter.city = {
+        $regex: new RegExp(`^${city.trim()}$`, "i"),
+      };
+    }
+
+    if (wasteType) {
+      reportFilter.wasteType = {
+        $regex: new RegExp(`^${wasteType.trim()}$`, "i"),
+      };
+    }
 
     const pendingReports = await TrashReport.find(reportFilter);
 
     if (pendingReports.length === 0) {
-      return res.status(400).json({ message: "No pending reports match these filters" });
+      return res.status(400).json({
+        message: "No pending unassigned reports match these filters",
+      });
     }
 
     const points = pendingReports.map((r) => ({
@@ -79,14 +119,21 @@ export async function createOptimizedRoute(req, res) {
       reportId: r._id,
     }));
 
-    const result = optimizeRoute(points, DEPOT, DEPOT_CITY, Number(vehicleCapacity));
+    const result = optimizeRoute(
+      points,
+      DEPOT,
+      DEPOT_CITY,
+      capacity
+    );
 
     const route = await Route.create({
       city: city || "Multiple",
       wasteType: wasteType || "",
       status: "Pending",
+
       totalDistance: result.totalDistance,
       estimatedDuration: result.estimatedTime,
+
       stops: result.stops.map((s, i) => ({
         sequence: i + 1,
         latitude: s.latitude,
@@ -97,9 +144,14 @@ export async function createOptimizedRoute(req, res) {
     });
 
     return res.status(201).json({ route });
+
   } catch (err) {
     console.error("Create optimized route error:", err);
-    return res.status(500).json({ message: "Failed to optimize route", error: err.message });
+
+    return res.status(500).json({
+      message: "Failed to optimize route",
+      error: err.message,
+    });
   }
 }
 
@@ -116,20 +168,98 @@ const VALID_TRANSITIONS = {
 export async function updateRouteStatus(req, res) {
   try {
     const { status } = req.body;
-    const route = await Route.findById(req.params.id);
-    if (!route) return res.status(404).json({ message: "Route not found" });
 
-    if (!VALID_TRANSITIONS[route.status]?.includes(status)) {
-      return res.status(400).json({ message: `Invalid status transition from ${route.status} to ${status}` });
+    const route = await Route.findById(req.params.id);
+
+    if (!route) {
+      return res.status(404).json({
+        message: "Route not found",
+      });
     }
+
+    // Validate the requested status transition.
+    if (!VALID_TRANSITIONS[route.status]?.includes(status)) {
+      return res.status(400).json({
+        message: `Invalid status transition from ${route.status} to ${status}`,
+      });
+    }
+
+    // Retrieve all report IDs associated with the route.
+    const reportIds = route.stops.map(
+      (stop) => stop.reportId
+    );
+
+    // Check for conflicting active routes before reactivation.
+    if (status === "Pending" || status === "InProgress") {
+      const conflictingRoute = await Route.exists({
+        _id: { $ne: route._id },
+        status: { $in: ["Pending", "InProgress"] },
+        "stops.reportId": { $in: reportIds },
+      });
+
+      if (conflictingRoute) {
+        return res.status(409).json({
+          message: "Some reports are already assigned to another active route",
+        });
+      }
+    }
+
+    // Starting a route:
+    // Move pending reports into InProgress.
+    if (status === "InProgress") {
+      await TrashReport.updateMany(
+        {
+          _id: { $in: reportIds },
+          status: "Pending",
+        },
+        {
+          $set: { status: "InProgress" },
+        }
+      );
+    }
+
+    // Completing a route:
+    // Complete every report associated with it.
+    else if (status === "Completed") {
+      await TrashReport.updateMany(
+        {
+          _id: { $in: reportIds },
+        },
+        {
+          $set: { status: "Completed" },
+        }
+      );
+    }
+
+    // Resetting or reopening a route:
+    // Return all associated reports to Pending.
+    else if (status === "Pending") {
+      await TrashReport.updateMany(
+        {
+          _id: { $in: reportIds },
+        },
+        {
+          $set: { status: "Pending" },
+        }
+      );
+    }
+
+    // Archived routes preserve existing report statuses.
 
     route.status = status;
     await route.save();
 
-    return res.status(200).json({ route });
+    return res.status(200).json({
+      message: "Route status updated successfully",
+      route,
+    });
+
   } catch (err) {
     console.error("Update route status error:", err);
-    return res.status(500).json({ message: "Internal server error" });
+
+    return res.status(500).json({
+      message: "Internal server error",
+    });
   }
 }
 

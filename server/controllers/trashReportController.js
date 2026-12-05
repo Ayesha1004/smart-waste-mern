@@ -176,55 +176,80 @@ const VALID_TRANSITIONS = {
 };
 
 function determineRouteStatusFromReports(reportStatuses) {
-  if (reportStatuses.every((s) => s === "Completed")) return "Completed";
-  if (reportStatuses.some((s) => s === "InProgress")) return "InProgress";
-  if (reportStatuses.every((s) => s === "Pending")) return "Pending";
-  return "InProgress"; // mixed pending/completed -> treat as in progress
+  if (reportStatuses.length === 0) {
+    return "Pending";
+  }
+
+  if (reportStatuses.every((s) => s === "Completed")) {
+    return "Completed";
+  }
+
+  if (reportStatuses.every((s) => s === "Pending")) {
+    return "Pending";
+  }
+
+  return "InProgress";
 }
 
-async function cascadeStatusToRoute(reportId, newReportStatus) {
-  // Find a route that contains this report among its stops
-  const route = await Route.findOne({ "stops.reportId": reportId }).populate("stops.reportId");
-  if (!route) return; // this report isn't part of any route yet — nothing to cascade
+async function cascadeStatusToRoute(reportId) {
+  const routes = await Route.find({
+    "stops.reportId": reportId,
+    status: { $ne: "Archived" },
+  }).populate("stops.reportId");
 
-  const statuses = route.stops.map((stop) =>
-    String(stop.reportId._id) === String(reportId) ? newReportStatus : stop.reportId.status
-  );
+  for (const route of routes) {
+    const statuses = route.stops
+      .filter((stop) => stop.reportId)
+      .map((stop) => stop.reportId.status);
 
-  const newRouteStatus = determineRouteStatusFromReports(statuses);
+    const newRouteStatus =
+      determineRouteStatusFromReports(statuses);
 
-  if (route.status !== newRouteStatus) {
-    route.status = newRouteStatus;
-    await route.save();
+    if (route.status !== newRouteStatus) {
+      route.status = newRouteStatus;
+      await route.save();
+    }
   }
 }
 
 /**
- * PUT /api/trashreport/:id/status
- * NOTE: this does not yet cascade to a parent Route's status — that
- * cascade logic gets added once the Route model exists in Module 4.
- * For now this only updates the report itself.
+ * PUT /api/admin/reports/:id/status
+ * Allows administrators to update report statuses.
+ * Automatically recalculates associated route statuses.
  */
-export async function updateReportStatus(req, res) {
+export async function adminUpdateReportStatus(req, res) {
   try {
     const { status } = req.body;
-    const report = await TrashReport.findOne({ _id: req.params.id, userId: req.user._id });
-    if (!report) return res.status(404).json({ message: "Report not found" });
+
+    const report = await TrashReport.findById(req.params.id);
+
+    if (!report) {
+      return res.status(404).json({
+        message: "Report not found",
+      });
+    }
 
     if (!VALID_TRANSITIONS[report.status]?.includes(status)) {
-      return res.status(400).json({ message: `Invalid status transition from ${report.status} to ${status}` });
+      return res.status(400).json({
+        message: `Invalid status transition from ${report.status} to ${status}`,
+      });
     }
 
     report.status = status;
     await report.save();
 
-    // NEW: cascade this change to the parent route's status, if it belongs to one
-    await cascadeStatusToRoute(report._id, status);
+    await cascadeStatusToRoute(report._id);
 
-    return res.status(200).json({ report });
+    return res.status(200).json({
+      message: "Report status updated successfully",
+      report,
+    });
   } catch (err) {
     console.error("Update report status error:", err);
-    return res.status(500).json({ message: "Internal server error" });
+
+    return res.status(500).json({
+      message: "Internal server error",
+    });
   }
 }
 export async function adminGetAllReports(req, res) {

@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 import api from "../../services/api";
 
 const WASTE_TYPES = ["cardboard", "glass", "metal", "paper", "plastic", "trash"];
+const REPORT_STATUSES = [
+  "Pending",
+  "InProgress",
+  "Completed",
+];
 
 export default function AdminReports() {
   const [reports, setReports] = useState([]);
@@ -33,6 +38,28 @@ export default function AdminReports() {
       alert(err.response?.data?.message || "Failed to correct label");
     }
   }
+
+  async function handleStatusChange(reportId, newStatus) {
+  try {
+    const res = await api.put(
+      `/admin/reports/${reportId}/status`,
+      { status: newStatus }
+    );
+
+    setReports((prev) =>
+      prev.map((r) =>
+        r._id === reportId
+          ? { ...r, status: res.data.report.status }
+          : r
+      )
+    );
+  } catch (err) {
+    alert(
+      err.response?.data?.message ||
+      "Failed to update report status"
+    );
+  }
+}
 
   async function handleDelete(reportId) {
     if (!window.confirm("Delete this report permanently?")) return;
@@ -72,12 +99,20 @@ export default function AdminReports() {
             {reports.map((r) => (
               <tr key={r._id}>
                 <td>
-                  <img
-                    src={`http://localhost:5000${r.imageUrl}`}
-                    alt=""
-                    style={{ width: 48, height: 48, objectFit: "cover", borderRadius: 4 }}
-                  />
-                </td>
+                  <select
+                    value={r.status}
+                    onChange={(e) =>
+                    handleStatusChange(r._id, e.target.value)
+            }
+            className="role-pill-select"
+            >
+            {REPORT_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {status === "InProgress" ? "In Progress" : status}
+              </option>
+            ))}
+          </select>
+              </td>
                 <td className="mono">{r.userId?.fullName || "Unknown"}</td>
                 <td className="mono">{r.city}</td>
                 <td>

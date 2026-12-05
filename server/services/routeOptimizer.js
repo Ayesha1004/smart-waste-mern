@@ -155,7 +155,7 @@ function optimizeCityCluster(points, depot) {
  * depotCity: string — points in this city are prioritized first
  * vehicleCapacity: max stops per vehicle/cluster (0 or undefined = unlimited)
  */
-export function optimizeRoute(points, depot, depotCity = "Rawalpindi", vehicleCapacity = 0) {
+export function optimizeRoute(points, depot, depotCity = "Karachi", vehicleCapacity = 0) {
   if (!points || points.length === 0) {
     return { stops: [], totalDistance: 0, estimatedTime: 0 };
   }
