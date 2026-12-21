@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import AuthLayout from "../components/AuthLayout";
+import PasswordInput from "../components/PasswordInput";
 
 export default function Register() {
   const { register } = useAuth();
@@ -27,58 +29,65 @@ export default function Register() {
   }
 
   return (
-    <div className="auth-screen">
-      <div className="auth-rail" />
-      <div className="auth-container">
-        <form onSubmit={handleSubmit} className="auth-form">
-          <div className="auth-eyebrow">Smart Waste Management System</div>
-          <h2>Create account</h2>
+    <AuthLayout
+      title="Join your neighbourhood clean-up."
+      text="Create a free resident account and start reporting waste in minutes."
+      points={["Free for every resident", "Pin trash on the map with your phone", "Get status updates on every report"]}
+    >
+      <form onSubmit={handleSubmit} className="auth-form">
+        <div className="auth-eyebrow">Resident portal</div>
+        <h2>Create account</h2>
+        <p className="auth-sub">It only takes a moment.</p>
 
-          <div className="form-group">
-            <label htmlFor="fullName">Full name</label>
-            <input
-              id="fullName"
-              type="text"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-            />
-          </div>
+        <div className="form-group">
+          <label htmlFor="fullName">Full name</label>
+          <input
+            id="fullName"
+            type="text"
+            autoComplete="name"
+            placeholder="Your full name"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            required
+          />
+        </div>
 
-          <div className="form-group">
-            <label htmlFor="email">Email</label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
+        <div className="form-group">
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
 
-          <div className="form-group">
-            <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-            />
-          </div>
+        <div className="form-group">
+          <label htmlFor="password">Password</label>
+          <PasswordInput
+            autoComplete="new-password"
+            placeholder="At least 8 characters"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={8}
+          />
+        </div>
 
-          {error && <div className="alert-error">{error}</div>}
+        {error && <div className="alert-error" role="alert">{error}</div>}
 
-          <button type="submit" disabled={submitting}>
-            {submitting ? "Creating account..." : "Create account"}
-          </button>
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Creating account..." : "Create account"}
+        </button>
 
-          <p>
-            Already registered? <Link to="/login">Sign in</Link>
-          </p>
-        </form>
-      </div>
-    </div>
+        <p className="auth-switch">
+          Already registered? <Link to="/login">Sign in</Link>
+        </p>
+      </form>
+    </AuthLayout>
   );
 }

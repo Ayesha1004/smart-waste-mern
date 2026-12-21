@@ -21,35 +21,69 @@ export default function ReportDetail() {
   if (error) return <div className="page"><div className="alert-error">{error}</div></div>;
   if (!report) return null;
 
+  const confidence = report.aiConfidence * 100;
+
   return (
-    <div className="page">
+    <div className="page page--wide">
       <Link to="/my-reports" className="back-link">← Back to My Reports</Link>
 
-      <div className="upload-layout" style={{ marginTop: "1rem" }}>
-        <div className="upload-form-panel">
-          <img
-            src={assetUrl(report.imageUrl)}
-            alt=""
-            className="report-detail-image"
-          />
+      <div className="page-header page-header--row detail-header">
+        <div>
+          <h2>{report.description || `Reported: ${report.wasteType}`}</h2>
+          <p>
+            {new Date(report.reportedAt).toLocaleDateString()}
+            {report.city && ` · ${report.city}`}
+          </p>
         </div>
-        <MapPicker position={[report.latitude, report.longitude]} onChange={() => {}} interactive={false} />
-      </div>
-
-      <div className="report-detail-meta">
         <span className={`status-badge status-badge--${report.status.toLowerCase()}`}>
           {report.status}
         </span>
-        <span className="mono">Waste Type: {report.wasteType}</span>
-        <span className="mono">Confidence: {(report.aiConfidence * 100).toFixed(1)}%</span>
-        <span className="mono">Reported: {new Date(report.reportedAt).toLocaleDateString()}</span>
       </div>
 
       {report.needsReview && (
         <div className="alert-warning">This report was flagged for manual review due to low AI confidence.</div>
       )}
 
-      {report.description && <p>{report.description}</p>}
+      <div className="detail-stats">
+        <div className="detail-stat">
+          <div className="detail-stat-label">Waste type</div>
+          <div className="detail-stat-value detail-stat-value--cap">{report.wasteType}</div>
+        </div>
+        <div className="detail-stat">
+          <div className="detail-stat-label">AI confidence</div>
+          <div className="detail-stat-value">{confidence.toFixed(1)}%</div>
+          <div className="stat-bar">
+            <div
+              className={`stat-bar-fill ${report.needsReview ? "stat-bar-fill--pending" : "stat-bar-fill--completed"}`}
+              style={{ width: `${Math.min(confidence, 100)}%` }}
+            />
+          </div>
+        </div>
+        <div className="detail-stat">
+          <div className="detail-stat-label">Reported</div>
+          <div className="detail-stat-value">{new Date(report.reportedAt).toLocaleDateString()}</div>
+        </div>
+      </div>
+
+      <div className="detail-grid">
+        <section className="upload-card">
+          <h3>Photo</h3>
+          <img src={assetUrl(report.imageUrl)} alt="Reported waste" className="report-detail-image" />
+        </section>
+
+        <section className="upload-card">
+          <h3>Location</h3>
+          <MapPicker position={[report.latitude, report.longitude]} onChange={() => {}} interactive={false} />
+          <a
+            className="detail-map-link"
+            href={`https://www.google.com/maps?q=${report.latitude},${report.longitude}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open in Google Maps ↗
+          </a>
+        </section>
+      </div>
     </div>
   );
 }

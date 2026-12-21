@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet";
 import L from "leaflet";
@@ -33,24 +32,26 @@ function RecenterOnChange({ position }) {
 // map sits inside dynamically-rendered containers), Leaflet locks onto a
 // too-small size and never notices the real size afterward — this is why
 // the original .NET map.js called setTimeout(() => map.invalidateSize(), 100)
-// after init. This component does the React equivalent.
+// after init. This component does the React equivalent, and also re-measures
+// when the window resizes or a phone is rotated.
 function InvalidateSizeOnMount() {
   const map = useMap();
   useEffect(() => {
-    // A short delay, same idea as the original map.js — gives the
-    // surrounding CSS layout (flexbox) time to settle before Leaflet
-    // re-measures. Running twice (immediate + delayed) covers both
-    // fast and slow layout settling.
-    console.log("INVALIDATE SIZE RUNNING", map.getSize());
     map.invalidateSize();
     const timer = setTimeout(() => map.invalidateSize(), 150);
-    return () => clearTimeout(timer);
+    const onResize = () => map.invalidateSize();
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+    };
   }, [map]);
   return null;
 }
 
 export default function MapPicker({ position, onChange, interactive = true }) {
-   console.log("MAPPICKER VERSION CHECK: NEW CODE IS RUNNING");
   const center = position || [30.3755, 69.3451];
   const zoom = position ? 15 : 5;
 
@@ -89,8 +90,10 @@ export default function MapPicker({ position, onChange, interactive = true }) {
       {interactive && (
         <form onSubmit={handleSearch} className="map-search-bar">
           <input
-            type="text"
-            placeholder="Search for a place or address..."
+            type="search"
+            enterKeyHint="search"
+            placeholder="Search a place or address"
+            aria-label="Search for a place or address"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -99,7 +102,7 @@ export default function MapPicker({ position, onChange, interactive = true }) {
           </button>
         </form>
       )}
-      {searchError && <p className="map-search-error">{searchError}</p>}
+      {searchError && <p className="map-search-error" role="alert">{searchError}</p>}
 
       <div className="map-container">
         <MapContainer center={center} zoom={zoom} style={{ height: "100%", width: "100%" }}>
