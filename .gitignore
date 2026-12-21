@@ -4,6 +4,7 @@ node_modules/
 # Environment variables (contains secrets - never commit)
 .env
 .env.local
+client/.env.android
 
 # Build output
 client/dist/

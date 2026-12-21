@@ -21,7 +21,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+    // Comma-separated list; the Android (Capacitor) app is served from http://localhost
+    origin: (process.env.CLIENT_ORIGIN || "http://localhost:5173,http://localhost").split(","),
     credentials: true,
   })
 );
