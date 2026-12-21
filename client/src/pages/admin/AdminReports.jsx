@@ -166,7 +166,7 @@ export default function AdminReports() {
           <tbody>
             {reports.map((r) => (
               <tr key={r._id}>
-                <td>
+                <td className="cell-thumb">
                   <img
                     src={assetUrl(r.imageUrl)}
                     alt=""
@@ -178,9 +178,9 @@ export default function AdminReports() {
                     }}
                   />
                 </td>
-                <td className="mono">{r.userId?.fullName || "Unknown"}</td>
-                <td className="mono">{r.city}</td>
-                <td>
+                <td data-label="Reporter" className="mono">{r.userId?.fullName || "Unknown"}</td>
+                <td data-label="City" className="mono">{r.city}</td>
+                <td data-label="Waste type">
                   <select
                     value={r.wasteType}
                     onChange={(e) => handleCorrect(r._id, e.target.value)}
@@ -193,8 +193,8 @@ export default function AdminReports() {
                   {r.needsReview && <span className="needs-review-tag"> · flagged</span>}
                   {r.wasLabelCorrected && <span className="hint-success"> · corrected</span>}
                 </td>
-                <td className="mono">{(r.aiConfidence * 100).toFixed(0)}%</td>
-                <td>
+                <td data-label="Confidence" className="mono">{(r.aiConfidence * 100).toFixed(0)}%</td>
+                <td data-label="Status">
   <select
     value={r.status}
     onChange={(e) =>
@@ -209,7 +209,7 @@ export default function AdminReports() {
     ))}
   </select>
 </td>
-                <td>
+                <td className="cell-actions">
                   <button onClick={() => handleDelete(r._id)} className="btn-danger">Delete</button>
                 </td>
               </tr>
