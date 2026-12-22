@@ -13,11 +13,12 @@ import dns from 'dns';
 dns.setServers(["1.1.1.1", "8.8.8.8"]);
 
 import routeRoutes from "./routes/routeRoutes.js";
-dotenv.config();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Load server/.env regardless of the directory the process is started from
+dotenv.config({ path: path.join(__dirname, ".env") });
 connectDB();
 
 const app = express();
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 app.use(
   cors({
