@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Geolocation } from "@capacitor/geolocation";
 import api from "../services/api";
 import MapPicker from "../components/MapPicker";
 
@@ -56,24 +57,18 @@ export default function UploadTrash() {
     setHasGpsData(false); // any manual click overrides auto-detected GPS as the source of truth
   }
 
-  function handleUseMyLocation() {
-    if (!navigator.geolocation) {
-      return setError("Your device does not support location. Tap the map to drop a pin instead.");
-    }
+  async function handleUseMyLocation() {
     setError(null);
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setPosition([pos.coords.latitude, pos.coords.longitude]);
-        setHasGpsData(false); // device location, not photo EXIF
-        setLocating(false);
-      },
-      () => {
-        setError("Could not get your location. Allow location access, or tap the map to drop a pin.");
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+    try {
+      const pos = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 10000 });
+      setPosition([pos.coords.latitude, pos.coords.longitude]);
+      setHasGpsData(false); // device location, not photo EXIF
+    } catch {
+      setError("Could not get your location. Allow location access, or tap the map to drop a pin.");
+    } finally {
+      setLocating(false);
+    }
   }
 
   async function handleSubmit(e) {
