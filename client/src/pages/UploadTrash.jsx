@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
+import { Camera } from "@capacitor/camera";
 import { Geolocation } from "@capacitor/geolocation";
 import api from "../services/api";
 import MapPicker from "../components/MapPicker";
@@ -18,9 +20,29 @@ export default function UploadTrash() {
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null); // classification result shown after submit
 
-  async function handleFileChange(e) {
+  // On Android the system camera is launched through the Camera plugin; a plain
+  // <input type="file"> there can get the app killed while the camera is open
+  async function pickNative(source) {
+    setError(null);
+    try {
+      const media =
+        source === "camera"
+          ? await Camera.takePhoto({ quality: 80, targetWidth: 1600, targetHeight: 1600 })
+          : (await Camera.chooseFromGallery({ mediaType: 0, allowMultipleSelection: false, limit: 1 })).results[0];
+      if (!media?.webPath) return;
+      const blob = await (await fetch(media.webPath)).blob();
+      await handleSelectedFile(new File([blob], `photo-${Date.now()}.jpg`, { type: blob.type || "image/jpeg" }));
+    } catch (err) {
+      console.warn("Photo selection cancelled or failed:", err);
+    }
+  }
+
+  function handleFileChange(e) {
     const selected = e.target.files[0];
-    if (!selected) return;
+    if (selected) handleSelectedFile(selected);
+  }
+
+  async function handleSelectedFile(selected) {
 
     setFile(selected);
     setPreviewUrl(URL.createObjectURL(selected));
@@ -119,6 +141,17 @@ export default function UploadTrash() {
         <section className="upload-card upload-card--photo">
           <h3><span className="step-num">1</span> Photo</h3>
 
+          {Capacitor.isNativePlatform() ? (
+            <div className={`photo-drop ${previewUrl ? "photo-drop--filled" : ""}`}>
+              {previewUrl && <img src={previewUrl} alt="Preview" className="upload-preview" />}
+              <button type="button" className="btn-secondary" onClick={() => pickNative("camera")}>
+                Take a photo
+              </button>
+              <button type="button" className="btn-secondary" onClick={() => pickNative("gallery")}>
+                Choose from gallery
+              </button>
+            </div>
+          ) : (
           <label className={`photo-drop ${previewUrl ? "photo-drop--filled" : ""}`}>
             <input
               form="upload-form"
@@ -142,6 +175,7 @@ export default function UploadTrash() {
               </span>
             )}
           </label>
+          )}
         </section>
 
         <section className="upload-card upload-card--map">

@@ -21,7 +21,7 @@ function RecenterOnChange({ position }) {
   const map = useMap();
   useEffect(() => {
     if (position) {
-      map.setView(position, 15);
+      map.setView(position, 15, { animate: false });
     }
   }, [position, map]);
   return null;
@@ -105,7 +105,14 @@ export default function MapPicker({ position, onChange, interactive = true }) {
       {searchError && <p className="map-search-error" role="alert">{searchError}</p>}
 
       <div className="map-container">
-        <MapContainer center={center} zoom={zoom} style={{ height: "100%", width: "100%" }}>
+        <MapContainer
+          center={center}
+          zoom={zoom}
+          zoomAnimation={false}
+          markerZoomAnimation={false}
+          fadeAnimation={false}
+          style={{ height: "100%", width: "100%" }}
+        >
           <TileLayer
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             attribution="&copy; OpenStreetMap contributors"
