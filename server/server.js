@@ -13,15 +13,17 @@ import dns from 'dns';
 dns.setServers(["1.1.1.1", "8.8.8.8"]);
 
 import routeRoutes from "./routes/routeRoutes.js";
-dotenv.config();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Load server/.env regardless of the directory the process is started from
+dotenv.config({ path: path.join(__dirname, ".env") });
 connectDB();
 
 const app = express();
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+    // Comma-separated list; the Android (Capacitor) app is served from http://localhost
+    origin: (process.env.CLIENT_ORIGIN || "http://localhost:5173,http://localhost").split(","),
     credentials: true,
   })
 );

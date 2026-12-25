@@ -2,8 +2,17 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 
+function initials(name) {
+  return (name || "?")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+}
+
 export default function Profile() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, role } = useAuth();
   const [form, setForm] = useState({
     fullName: "",
     address: "",
@@ -57,38 +66,54 @@ export default function Profile() {
     <div className="page">
       <div className="page-header">
         <h2>Profile</h2>
-        <p>Manage your account and delivery details.</p>
+        <p>Manage your account and contact details.</p>
       </div>
 
-      <div className="profile-readonly">{user?.email}</div>
+      <section className="profile-card">
+        <div className="avatar" aria-hidden="true">{initials(form.fullName || user?.fullName)}</div>
+        <div className="profile-card-body">
+          <div className="profile-card-name">{form.fullName || user?.fullName}</div>
+          <div className="profile-card-email">{user?.email}</div>
+        </div>
+        <span className={`role-tag role-tag--${role}`}>{role}</span>
+      </section>
 
-      <form onSubmit={handleSubmit} className="profile-form">
+      <form onSubmit={handleSubmit} className="profile-panel">
         <div className="profile-section-label">Identity</div>
         <div className="form-group">
-          <label>Full name</label>
-          <input name="fullName" value={form.fullName} onChange={handleChange} />
+          <label htmlFor="fullName">Full name</label>
+          <input id="fullName" name="fullName" autoComplete="name" value={form.fullName} onChange={handleChange} />
         </div>
 
         <div className="profile-section-label">Location</div>
         <div className="form-group">
-          <label>Address</label>
-          <input name="address" value={form.address} onChange={handleChange} />
+          <label htmlFor="address">Address</label>
+          <input id="address" name="address" autoComplete="street-address" value={form.address} onChange={handleChange} />
         </div>
-        <div className="form-group">
-          <label>City</label>
-          <input name="city" value={form.city} onChange={handleChange} />
-        </div>
-        <div className="form-group">
-          <label>State</label>
-          <input name="state" value={form.state} onChange={handleChange} />
-        </div>
-        <div className="form-group">
-          <label>Postal code</label>
-          <input name="postalCode" value={form.postalCode} onChange={handleChange} />
+        <div className="profile-grid">
+          <div className="form-group">
+            <label htmlFor="city">City</label>
+            <input id="city" name="city" autoComplete="address-level2" value={form.city} onChange={handleChange} />
+          </div>
+          <div className="form-group">
+            <label htmlFor="state">State</label>
+            <input id="state" name="state" autoComplete="address-level1" value={form.state} onChange={handleChange} />
+          </div>
+          <div className="form-group">
+            <label htmlFor="postalCode">Postal code</label>
+            <input
+              id="postalCode"
+              name="postalCode"
+              autoComplete="postal-code"
+              inputMode="numeric"
+              value={form.postalCode}
+              onChange={handleChange}
+            />
+          </div>
         </div>
 
         {status.message && (
-          <div className={status.error ? "alert-error" : "alert"}>{status.message}</div>
+          <div className={status.error ? "alert-error" : "alert"} role="status">{status.message}</div>
         )}
 
         <button type="submit" disabled={status.saving}>

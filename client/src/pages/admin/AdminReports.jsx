@@ -244,7 +244,7 @@ function toggleLabel(label) {
           <tbody>
             {reports.map((r) => (
               <tr key={r._id}>
-                <td>
+                <td className="cell-thumb">
                   <img
                     src={assetUrl(r.imageUrl)}
                     alt="Reported waste"
@@ -259,6 +259,7 @@ function toggleLabel(label) {
                     onClick={() => openReport(r)}
                   />
                 </td>
+<<<<<<< HEAD
                 <td className="mono">{r.userId?.fullName || "Unknown"}</td>
                 <td className="mono">{r.city}</td>
                 <td>
@@ -305,6 +306,40 @@ function toggleLabel(label) {
                 </select>
               </td>
                 <td>
+=======
+                <td data-label="Reporter" className="mono">{r.userId?.fullName || "Unknown"}</td>
+                <td data-label="City" className="mono">{r.city}</td>
+                <td data-label="Waste type">
+                  <select
+                    value={r.wasteType}
+                    onChange={(e) => handleCorrect(r._id, e.target.value)}
+                    className="role-pill-select"
+                  >
+                    {WASTE_TYPES.map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                  {r.needsReview && <span className="needs-review-tag"> · flagged</span>}
+                  {r.wasLabelCorrected && <span className="hint-success"> · corrected</span>}
+                </td>
+                <td data-label="Confidence" className="mono">{(r.aiConfidence * 100).toFixed(0)}%</td>
+                <td data-label="Status">
+  <select
+    value={r.status}
+    onChange={(e) =>
+      handleStatusChange(r._id, e.target.value)
+    }
+    className="role-pill-select"
+  >
+    {REPORT_STATUSES.map((status) => (
+      <option key={status} value={status}>
+        {status === "InProgress" ? "In Progress" : status}
+      </option>
+    ))}
+  </select>
+</td>
+                <td className="cell-actions">
+>>>>>>> origin/improve-responsive-ui
                   <button onClick={() => handleDelete(r._id)} className="btn-danger">Delete</button>
                 </td>
               </tr>
