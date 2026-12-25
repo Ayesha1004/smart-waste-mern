@@ -46,7 +46,28 @@ export default function MyReports() {
             <Link to={`/my-reports/${r._id}`} key={r._id} className="report-card">
               <img src={assetUrl(r.imageUrl)} alt="" className="report-thumb" />
               <div className="report-card-body">
-                <p className="report-card-desc">{r.description || `Reported: ${r.wasteType}`}</p>
+                <p className="report-card-desc">
+  {r.description || "Waste Report"}
+</p>
+
+<p
+  className="report-card-meta"
+  style={{ textTransform: "capitalize" }}
+>
+  {r.wasLabelCorrected ? "Verified: " : "Predicted: "}
+
+  {Array.isArray(r.wasteTypes)
+    ? r.wasteTypes.length > 0
+      ? r.wasteTypes.map(item =>
+          item.label +
+          (!r.wasLabelCorrected &&
+            Number.isFinite(item.confidence)
+            ? ` (${(item.confidence * 100).toFixed(1)}%)`
+            : "")
+        ).join(", ")
+      : "No categories detected"
+    : r.wasteType}
+</p>
                 <p className="report-card-meta">
                   {new Date(r.reportedAt).toLocaleDateString()} · {r.city}
                   {r.needsReview && <span className="needs-review-tag"> · Needs review</span>}

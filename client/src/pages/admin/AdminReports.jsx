@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import api, { assetUrl } from "../../services/api";
 
 const STATUSES = ["Pending", "InProgress", "Completed"];
@@ -16,6 +16,43 @@ export default function AdminReports() {
 
   const [cityInput, setCityInput] = useState(""); // what's typed; `city` below is the debounced value
   const [filters, setFilters] = useState({ city: "", status: "", wasteType: "", needsReview: false });
+
+  const [selectedReport, setSelectedReport] = useState(null);
+  const [selectedLabels, setSelectedLabels] = useState([]);
+  const [saving, setSaving] = useState(false);
+
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (selectedReport && !dialog.open) {
+      dialog.showModal();
+    } else if (!selectedReport && dialog.open) {
+      dialog.close();
+    }
+  }, [selectedReport]);
+
+function openReport(report) {
+  setSelectedReport(report);
+
+  setSelectedLabels(
+    Array.isArray(report.wasteTypes)
+      ? report.wasteTypes.map(item => item.label)
+      : report.wasteType
+        ? [report.wasteType]
+        : []
+  );
+}
+
+function toggleLabel(label) {
+  setSelectedLabels(prev =>
+    prev.includes(label)
+      ? prev.filter(item => item !== label)
+      : [...prev, label]
+  );
+}
 
   // Debounce only the free-text field; selects/checkbox apply immediately
   useEffect(() => {
@@ -66,14 +103,55 @@ export default function AdminReports() {
 
   const hasFilters = filters.city || filters.status || filters.wasteType || filters.needsReview;
 
-  async function handleCorrect(reportId, newType) {
-    try {
-      const res = await api.put(`/admin/reports/${reportId}/correct`, { wasteType: newType });
-      setReports((prev) => prev.map((r) => (r._id === reportId ? res.data.report : r)));
-    } catch (err) {
-      alert(err.response?.data?.message || "Failed to correct label");
-    }
+  async function handleCorrect() {
+  if (!selectedReport || selectedLabels.length === 0) {
+    return;
   }
+
+  setSaving(true);
+
+  try {
+    const reportId = selectedReport._id;
+
+    const res = await api.put(
+      `/admin/reports/${reportId}/correct`,
+      {
+        wasteTypes: selectedLabels
+      }
+    );
+
+    setReports(prev =>
+      prev.map(r =>
+        r._id === reportId
+          ? {
+              ...r,
+              ...res.data.report,
+              userId: r.userId
+            }
+          : r
+      ).filter(r =>
+        (!filters.needsReview || r.needsReview) &&
+        (
+          !filters.wasteType ||
+          r.wasteType === filters.wasteType ||
+          r.wasteTypes?.some(
+            item => item.label === filters.wasteType
+          )
+        )
+      )
+    );
+
+    setSelectedReport(null);
+
+  } catch (err) {
+    alert(
+      err.response?.data?.message ||
+      "Failed to correct labels"
+    );
+  } finally {
+    setSaving(false);
+  }
+}
 
   async function handleStatusChange(reportId, newStatus) {
   try {
@@ -169,46 +247,63 @@ export default function AdminReports() {
                 <td>
                   <img
                     src={assetUrl(r.imageUrl)}
-                    alt=""
+                    alt="Reported waste"
+                    title="Click to enlarge image"
                     style={{
                       width: 48,
                       height: 48,
                       objectFit: "cover",
-                      borderRadius: 4
+                      borderRadius: 4,
+                      cursor: "zoom-in"
                     }}
+                    onClick={() => openReport(r)}
                   />
                 </td>
                 <td className="mono">{r.userId?.fullName || "Unknown"}</td>
                 <td className="mono">{r.city}</td>
                 <td>
-                  <select
-                    value={r.wasteType}
-                    onChange={(e) => handleCorrect(r._id, e.target.value)}
-                    className="role-pill-select"
-                  >
-                    {WASTE_TYPES.map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </select>
+                  <div style={{ textTransform: "capitalize" }}>
+                  {Array.isArray(r.wasteTypes)
+                    ? r.wasteTypes.length > 0
+                      ? r.wasteTypes.map(item => item.label).join(", ")
+                      : "No categories detected"
+                    : r.wasteType}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => openReport(r)}
+                  style={{ marginTop: "6px" }}
+                >
+                  View / Verify
+                </button>
                   {r.needsReview && <span className="needs-review-tag"> · flagged</span>}
                   {r.wasLabelCorrected && <span className="hint-success"> · corrected</span>}
                 </td>
-                <td className="mono">{(r.aiConfidence * 100).toFixed(0)}%</td>
+                <td className="mono">
+                  {r.wasLabelCorrected
+                    ? "Verified"
+                    : r.wasteTypes?.length === 0
+                      ? "Needs review"
+                      : Number.isFinite(r.aiConfidence)
+                        ? `${(r.aiConfidence * 100).toFixed(0)}%`
+                        : "—"}
+                </td>
                 <td>
-  <select
-    value={r.status}
-    onChange={(e) =>
-      handleStatusChange(r._id, e.target.value)
-    }
-    className="role-pill-select"
-  >
-    {REPORT_STATUSES.map((status) => (
-      <option key={status} value={status}>
-        {status === "InProgress" ? "In Progress" : status}
-      </option>
-    ))}
-  </select>
-</td>
+                <select
+                  value={r.status}
+                  onChange={(e) =>
+                    handleStatusChange(r._id, e.target.value)
+                  }
+                  className="role-pill-select"
+                >
+                  {REPORT_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {status === "InProgress" ? "In Progress" : status}
+                    </option>
+                  ))}
+                </select>
+              </td>
                 <td>
                   <button onClick={() => handleDelete(r._id)} className="btn-danger">Delete</button>
                 </td>
@@ -222,6 +317,123 @@ export default function AdminReports() {
           </tbody>
         </table>
       )}
+
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="inspect-report-title"
+        onClose={() => setSelectedReport(null)}
+        onCancel={(e) => {
+          if (saving) e.preventDefault();
+        }}
+        style={{
+          width: "min(900px, 95vw)",
+          maxHeight: "90vh",
+          overflowY: "auto",
+          padding: "24px",
+          border: "none",
+          borderRadius: "12px",
+          boxSizing: "border-box",
+        }}
+      >
+        {selectedReport && (
+          <>
+            <h2 id="inspect-report-title">Inspect Waste Report</h2>
+
+            <img
+              src={assetUrl(selectedReport.imageUrl)}
+              alt="Full-size reported waste"
+              style={{
+                width: "100%",
+                maxHeight: "55vh",
+                objectFit: "contain",
+                borderRadius: "8px",
+              }}
+            />
+
+            <a
+              href={assetUrl(selectedReport.imageUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open original image
+            </a>
+
+            <h3>Verify Waste Categories</h3>
+            <p>Select all materials visible in the image.</p>
+
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              gap: "12px",
+            }}>
+              {WASTE_TYPES.map(type => {
+                const prediction = selectedReport.wasteTypes?.find(
+                  item => item.label === type
+                );
+                const confidence = prediction?.confidence ??
+                  (!Array.isArray(selectedReport.wasteTypes) &&
+                    selectedReport.wasteType === type
+                    ? selectedReport.aiConfidence
+                    : null);
+
+                return (
+                  <label
+                    key={type}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      textTransform: "capitalize",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedLabels.includes(type)}
+                      disabled={saving}
+                      onChange={() => toggleLabel(type)}
+                    />
+                    {type}
+                    {!selectedReport.wasLabelCorrected &&
+                      Number.isFinite(confidence) &&
+                      ` (${(confidence * 100).toFixed(1)}%)`}
+                  </label>
+                );
+              })}
+            </div>
+
+            {selectedLabels.length === 0 && (
+              <p className="hint-text">
+                Select at least one category to confirm, or close to leave
+                this report unchanged.
+              </p>
+            )}
+
+            <div style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "12px",
+              marginTop: "20px",
+            }}>
+              <button
+                type="button"
+                onClick={handleCorrect}
+                disabled={saving || selectedLabels.length === 0}
+              >
+                {saving ? "Saving..." : "Confirm Categories"}
+              </button>
+
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setSelectedReport(null)}
+              >
+                Close
+              </button>
+            </div>
+          </>
+        )}
+      </dialog>
     </div>
   );
 }
+

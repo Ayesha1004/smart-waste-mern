@@ -20,6 +20,14 @@ export default function ReportDetail() {
   if (loading) return <div className="page-loading">Loading...</div>;
   if (error) return <div className="page"><div className="alert-error">{error}</div></div>;
   if (!report) return null;
+  const labels = report.wasteTypes ?? [
+  {
+    label: report.wasteType,
+    confidence: report.wasLabelCorrected
+      ? null
+      : report.aiConfidence,
+  },
+];
 
   return (
     <div className="page">
@@ -40,13 +48,37 @@ export default function ReportDetail() {
         <span className={`status-badge status-badge--${report.status.toLowerCase()}`}>
           {report.status}
         </span>
-        <span className="mono">Waste Type: {report.wasteType}</span>
-        <span className="mono">Confidence: {(report.aiConfidence * 100).toFixed(1)}%</span>
+        <div className="mono">
+  <strong>
+    {report.wasLabelCorrected
+      ? "Verified Waste Types:"
+      : "Predicted Waste Types:"}
+  </strong>
+
+  {labels.length === 0 ? (
+    <p>No categories detected</p>
+  ) : (
+    <ul>
+      {labels.map((item) => (
+        <li key={item.label}>
+          <span style={{ textTransform: "capitalize" }}>
+            {item.label}
+          </span>
+
+          {!report.wasLabelCorrected &&
+            Number.isFinite(item.confidence) && (
+              <> — {(item.confidence * 100).toFixed(1)}%</>
+            )}
+        </li>
+      ))}
+    </ul>
+  )}
+</div>
         <span className="mono">Reported: {new Date(report.reportedAt).toLocaleDateString()}</span>
       </div>
 
       {report.needsReview && (
-        <div className="alert-warning">This report was flagged for manual review due to low AI confidence.</div>
+        <div className="alert-warning">This classification requires manual verification.</div>
       )}
 
       {report.description && <p>{report.description}</p>}

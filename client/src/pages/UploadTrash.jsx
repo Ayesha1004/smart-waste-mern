@@ -125,22 +125,49 @@ export default function UploadTrash() {
           </button>
 
           {result && (
-            <div className={result.needsReview ? "alert-warning" : "alert"}>
-              <strong>Detected: {result.wasteType}</strong>
-              <br />
-              Confidence: {(result.confidence * 100).toFixed(1)}%
-              {result.needsReview && (
-                <>
-                  <br />
-                  Low confidence — this report has been flagged for manual review.
-                </>
-              )}
-              <br />
-              <button type="button" onClick={() => navigate("/my-reports")} className="link-button">
-                View My Reports →
-              </button>
-            </div>
+  <div className={result.needsReview ? "alert-warning" : "alert"}>
+    <strong>
+      {result.needsReview
+        ? "Classification requires review"
+        : "Detected Waste Types"}
+    </strong>
+
+    <ul>
+      {(result.wasteTypes ?? [{
+        label: result.wasteType,
+        confidence: result.confidence
+      }]).map((item) => (
+        <li key={item.label}>
+          <span style={{ textTransform: "capitalize" }}>
+            {item.label}
+          </span>
+
+          {Number.isFinite(item.confidence) && (
+            <> — {(item.confidence * 100).toFixed(1)}%</>
           )}
+        </li>
+      ))}
+    </ul>
+
+    {result.wasteTypes?.length === 0 && (
+      <p>No waste categories passed their thresholds.</p>
+    )}
+
+    {result.needsReview && (
+      <p>
+        This report has been flagged for manual review.
+      </p>
+    )}
+
+    <button
+      type="button"
+      onClick={() => navigate("/my-reports")}
+      className="link-button"
+    >
+      View My Reports →
+    </button>
+  </div>
+)}
         </form>
 
         <MapPicker position={position} onChange={handleMapClick} interactive={true} />

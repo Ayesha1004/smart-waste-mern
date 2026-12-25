@@ -81,6 +81,7 @@ export async function uploadReport(req, res) {
       imageUrl,
       description: description || "",
       wasteType: classification.wasteType,
+      wasteTypes: classification.wasteTypes,
       aiConfidence: classification.confidence,
       needsReview: classification.needsReview,
       latitude: lat,
@@ -94,6 +95,7 @@ export async function uploadReport(req, res) {
       report,
       classification: {
         wasteType: classification.wasteType,
+        wasteTypes: classification.wasteTypes,
         confidence: classification.confidence,
         needsReview: classification.needsReview,
         allPredictions: classification.allPredictions,
@@ -257,7 +259,14 @@ export async function adminGetAllReports(req, res) {
     const filter = {};
     if (req.query.status) filter.status = req.query.status;
     if (req.query.needsReview === "true") filter.needsReview = true;
-    if (req.query.wasteType) filter.wasteType = req.query.wasteType;
+    if (req.query.wasteType) {
+      const selectedType = String(req.query.wasteType);
+
+      filter.$or = [
+        { wasteType: selectedType },
+        { "wasteTypes.label": selectedType },
+      ];
+    }
     if (req.query.city) {
       const escaped = String(req.query.city).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       filter.city = new RegExp(escaped, "i");
@@ -282,19 +291,71 @@ export async function adminGetAllReports(req, res) {
  */
 export async function adminCorrectReportLabel(req, res) {
   try {
-    const { wasteType } = req.body;
-    const report = await TrashReport.findById(req.params.id);
-    if (!report) return res.status(404).json({ message: "Report not found" });
+    const { wasteType, wasteTypes } = req.body;
 
-    report.wasteType = wasteType;
-    report.needsReview = false; // an admin has now confirmed the correct label
+    const validClasses = [
+      "cardboard",
+      "glass",
+      "metal",
+      "paper",
+      "plastic",
+      "trash",
+    ];
+
+    const labels = Array.isArray(wasteTypes)
+      ? [...new Set(wasteTypes)]
+      : [wasteType];
+
+    if (
+      labels.length === 0 ||
+      !labels.every(label => validClasses.includes(label))
+    ) {
+      return res.status(400).json({
+        message: "Invalid waste categories",
+      });
+    }
+
+    const report = await TrashReport.findById(
+      req.params.id
+    );
+
+    if (!report) {
+      return res.status(404).json({
+        message: "Report not found",
+      });
+    }
+
+    // Prevent the old single-label correction UI from
+    // accidentally removing other labels.
+    if (
+      report.wasteTypes?.length > 1 &&
+      !Array.isArray(wasteTypes)
+    ) {
+      return res.status(400).json({
+        message: "Please confirm all waste categories",
+      });
+    }
+
+    report.wasteType = labels[0];
+
+    report.wasteTypes = labels.map(label => ({
+      label,
+      confidence: null,
+    }));
+
+    report.needsReview = false;
     report.wasLabelCorrected = true;
 
     await report.save();
+
     return res.status(200).json({ report });
+
   } catch (err) {
     console.error("Admin correct report error:", err);
-    return res.status(500).json({ message: "Internal server error" });
+
+    return res.status(500).json({
+      message: "Internal server error",
+    });
   }
 }
 
