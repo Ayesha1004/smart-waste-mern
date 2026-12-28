@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api from "../../services/api";
 import RouteMap from "../../components/RouteMap";
 
@@ -10,6 +10,7 @@ export default function ManageRoutes() {
 
   const [filters, setFilters] = useState({ city: "", status: "", wasteType: "" });
   const [optimizing, setOptimizing] = useState(false);
+  const mapRef = useRef(null);
 
   async function loadRoutes() {
     setLoading(true);
@@ -34,6 +35,14 @@ export default function ManageRoutes() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // On phones the map sits above the list, so bring it into view after a pick
+  function selectRoute(route) {
+    setSelectedRoute(route);
+    if (window.matchMedia("(max-width: 860px)").matches) {
+      mapRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
   async function handleOptimize() {
     setOptimizing(true);
     setError(null);
@@ -43,7 +52,7 @@ export default function ManageRoutes() {
         wasteType: filters.wasteType || undefined,
       });
       setRoutes((prev) => [res.data.route, ...prev]);
-      setSelectedRoute(res.data.route);
+      selectRoute(res.data.route);
     } catch (err) {
       setError(err.response?.data?.message || "Optimization failed");
     } finally {
@@ -62,9 +71,10 @@ export default function ManageRoutes() {
   }
 
   return (
-    <div className="page">
+    <div className="page page--wide">
       <div className="page-header">
         <h2>Manage Routes</h2>
+        <p>Filter reports, generate an optimised collection route and track it.</p>
       </div>
 
       <div className="route-filter-bar">
@@ -88,7 +98,7 @@ export default function ManageRoutes() {
           value={filters.wasteType}
           onChange={(e) => setFilters({ ...filters, wasteType: e.target.value })}
         />
-        <button onClick={loadRoutes}>Apply Filters</button>
+        <button onClick={loadRoutes} className="btn-secondary btn-primary">Apply filters</button>
         <button onClick={handleOptimize} disabled={optimizing} className="btn-primary">
           {optimizing ? "Optimizing..." : "Optimize Route"}
         </button>
@@ -97,7 +107,17 @@ export default function ManageRoutes() {
       {error && <div className="alert-error">{error}</div>}
 
       <div className="route-manage-layout">
-        <RouteMap route={selectedRoute} />
+        <div className="route-map-panel" ref={mapRef}>
+          {selectedRoute && (
+            <div className="route-summary">
+              <strong>{selectedRoute.city}</strong>
+              <span>{selectedRoute.stops.length} stops</span>
+              <span>{selectedRoute.totalDistance.toFixed(1)} km</span>
+              <span>{Math.round(selectedRoute.estimatedDuration)} min</span>
+            </div>
+          )}
+          <RouteMap route={selectedRoute} />
+        </div>
 
         <div className="route-list-panel">
           {loading ? (
@@ -109,14 +129,16 @@ export default function ManageRoutes() {
               <div
                 key={r._id}
                 className={`route-list-card ${selectedRoute?._id === r._id ? "selected" : ""}`}
-                onClick={() => setSelectedRoute(r)}
+                onClick={() => selectRoute(r)}
               >
                 <div className="route-list-card-header">
                   <strong>{r.city}</strong>
                   <span className={`status-badge status-badge--${r.status.toLowerCase()}`}>{r.status}</span>
                 </div>
                 <p className="route-list-card-meta">
-                  {r.stops.length} stops · {r.totalDistance.toFixed(1)} km · {Math.round(r.estimatedDuration)} min
+                  <span>{r.stops.length} stops</span>
+                  <span>{r.totalDistance.toFixed(1)} km</span>
+                  <span>{Math.round(r.estimatedDuration)} min</span>
                 </p>
                 <select
                   value={r.status}

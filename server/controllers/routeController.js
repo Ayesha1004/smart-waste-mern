@@ -99,9 +99,15 @@ export async function createOptimizedRoute(req, res) {
     }
 
     if (wasteType) {
-      reportFilter.wasteType = {
-        $regex: new RegExp(`^${wasteType.trim()}$`, "i"),
-      };
+      // Match a detected/verified label; use the legacy primary field only
+      // when the report has no multilabel array (an empty array is intentional).
+      const escaped = wasteType.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const typePattern = new RegExp(`^${escaped}$`, "i");
+      reportFilter.$or = [
+        { "wasteTypes.label": typePattern },
+        { wasteTypes: { $exists: false }, wasteType: typePattern },
+        { wasteTypes: null, wasteType: typePattern },
+      ];
     }
 
     const pendingReports = await TrashReport.find(reportFilter);
@@ -119,12 +125,26 @@ export async function createOptimizedRoute(req, res) {
       reportId: r._id,
     }));
 
-    const result = optimizeRoute(
+    const result = await optimizeRoute(
       points,
       DEPOT,
       DEPOT_CITY,
       capacity
     );
+
+    // Routing calls are asynchronous; check again before saving in case
+    // another administrator has assigned or updated these reports meanwhile.
+    const candidateIds = result.stops.map(s => s.reportId);
+    const [conflictingRoute, pendingCount] = await Promise.all([
+      Route.exists({
+        status: { $in: ["Pending", "InProgress"] },
+        "stops.reportId": { $in: candidateIds },
+      }),
+      TrashReport.countDocuments({ _id: { $in: candidateIds }, status: "Pending" }),
+    ]);
+    if (conflictingRoute || pendingCount !== candidateIds.length) {
+      return res.status(409).json({ message: "Reports changed during optimization. Please generate the route again." });
+    }
 
     const route = await Route.create({
       city: city || "Multiple",
@@ -133,9 +153,13 @@ export async function createOptimizedRoute(req, res) {
 
       totalDistance: result.totalDistance,
       estimatedDuration: result.estimatedTime,
+      depot: result.depot,
+      trips: result.trips,
+      routingMode: result.routingMode,
 
       stops: result.stops.map((s, i) => ({
         sequence: i + 1,
+        tripNumber: s.tripNumber,
         latitude: s.latitude,
         longitude: s.longitude,
         city: s.city,

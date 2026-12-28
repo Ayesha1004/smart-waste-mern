@@ -92,10 +92,10 @@ export default function AdminUsers() {
           <tbody>
             {users.map((u) => (
               <tr key={u._id}>
-                <td>{u.fullName}</td>
-                <td className="mono">{u.email}</td>
-                <td className="mono">{u.city || "—"}</td>
-                <td>
+                <td data-label="Name" className="cell-title">{u.fullName}</td>
+                <td data-label="Email" className="mono">{u.email}</td>
+                <td data-label="City" className="mono">{u.city || "—"}</td>
+                <td data-label="Role">
                   <select
                     className="role-pill-select"
                     value={u.role}
@@ -105,7 +105,7 @@ export default function AdminUsers() {
                     <option value="admin">admin</option>
                   </select>
                 </td>
-                <td>
+                <td className="cell-actions">
                   <button onClick={() => handleDelete(u._id)} className="btn-danger">
                     {confirmingDelete === u._id ? "Confirm delete" : "Delete"}
                   </button>

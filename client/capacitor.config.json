@@ -1,0 +1,9 @@
+{
+  "appId": "com.smartwaste.app",
+  "appName": "Smart Waste",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import morgan from "morgan"
 import { connectDB } from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
@@ -10,21 +11,28 @@ import path from "path";
 import { fileURLToPath } from "url";
 import dns from 'dns';
 
+
 dns.setServers(["1.1.1.1", "8.8.8.8"]);
 
 import routeRoutes from "./routes/routeRoutes.js";
-dotenv.config();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Load server/.env regardless of the directory the process is started from
+dotenv.config({ path: path.join(__dirname, ".env") });
 connectDB();
 
 const app = express();
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+app.use(morgan("dev"));
 
-app.use(
-  cors({
-    origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
-    credentials: true,
-  })
-);
+app.use(cors({
+  origin: [
+    "http://localhost:5173",
+    "http://localhost",
+    "https://localhost"
+  ],
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+}));
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);
