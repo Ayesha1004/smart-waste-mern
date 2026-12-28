@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { MapContainer, TileLayer, Marker, Polyline, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Polyline, Popup, CircleMarker, useMap } from "react-leaflet";
 import L from "leaflet";
 
 function stopIcon(sequence) {
@@ -19,6 +19,7 @@ function FitToRoute({ positions }) {
   const map = useMap();
   useEffect(() => {
     map.invalidateSize();
+    if (!positions.length) return;
     if (positions.length === 1) {
       map.setView(positions[0], 15);
     } else {
@@ -58,24 +59,95 @@ export default function RouteMap({ route }) {
   }
 
   const positions = route.stops.map((s) => [s.latitude, s.longitude]);
+  const validPair = (p) => Array.isArray(p) && p.length === 2 &&
+    Number.isFinite(p[0]) && Math.abs(p[0]) <= 90 &&
+    Number.isFinite(p[1]) && Math.abs(p[1]) <= 180;
+  const depot = route.depot ? [route.depot.latitude, route.depot.longitude] : null;
+  const depotPosition = validPair(depot) ? depot : null;
+  const tripList = Array.isArray(route.trips) ? route.trips : [];
+  const colors = ["#2f6fb0", "#15803d", "#7c3aed", "#0e7490", "#be185d"];
+  const lines = tripList.length
+    ? tripList.map((trip, index) => {
+        const geometry = Array.isArray(trip.geometry) ? trip.geometry : [];
+        const hasGeometry = geometry.length >= 2 && geometry.every(validPair);
+        // Missing geometry must never be rendered as a road route.
+        const tripPositions = route.stops
+          .filter(stop => trip.stopSequences?.includes(stop.sequence))
+          .sort((a, b) => a.sequence - b.sequence)
+          .map(stop => [stop.latitude, stop.longitude]);
+        const fallback = depotPosition && tripPositions.length
+          ? [depotPosition, ...tripPositions, depotPosition]
+          : tripPositions;
+        return {
+          key: trip.tripNumber ?? index + 1,
+          positions: hasGeometry ? geometry : fallback,
+          road: trip.routingMode === "road" && hasGeometry,
+          color: colors[index % colors.length],
+          reason: trip.fallbackReason || (!hasGeometry ? "Road geometry unavailable" : ""),
+        };
+      })
+    // Existing saved routes retain their original straight-line representation.
+    : [{ key: "legacy", positions, road: false, color: "#64748b", reason: "Older saved route" }];
+  const allPositions = [
+    ...positions,
+    ...lines.flatMap(line => line.positions),
+    ...(depotPosition ? [depotPosition] : []),
+  ].filter(validPair);
+  const estimatedLines = lines.filter(line => !line.road);
+  const roadCount = lines.length - estimatedLines.length;
 
   return (
-    <div className="map-container">
+    <div className="map-container" style={{ position: "relative" }}>
       <MapContainer center={positions[0]} zoom={13} style={{ height: "100%", width: "100%" }}>
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution="&copy; OpenStreetMap contributors"
         />
-        <FitToRoute positions={positions} />
-        <Polyline positions={positions} pathOptions={{ color: "#2f6fb0", weight: 4, dashArray: "8,8" }} />
+        <FitToRoute positions={allPositions} />
+        {lines.map(line => line.positions.length >= 2 && (
+          <Polyline
+            key={line.key}
+            positions={line.positions}
+            pathOptions={{
+              color: line.road ? line.color : "#b45309",
+              weight: 4,
+              dashArray: line.road ? undefined : "8,8",
+              opacity: 0.9,
+            }}
+          >
+            <Popup>
+              {line.key === "legacy" ? "Legacy route" : `Trip ${line.key}`}
+              {" — "}{line.road ? "Road-based route" : "Straight-line estimate"}
+              {line.reason && !line.road && <><br />{line.reason}</>}
+            </Popup>
+          </Polyline>
+        ))}
+        {depotPosition && (
+          <CircleMarker center={depotPosition} radius={9} pathOptions={{ color: "#ffffff", weight: 3, fillColor: "#172554", fillOpacity: 1 }}>
+            <Popup>Collection depot — start and return for each trip</Popup>
+          </CircleMarker>
+        )}
         {route.stops.map((s) => (
           <Marker key={s.sequence} position={[s.latitude, s.longitude]} icon={stopIcon(s.sequence)}>
             <Popup>
               Stop {s.sequence} — {s.city}
+              {s.tripNumber && <><br />Trip {s.tripNumber}</>}
             </Popup>
           </Marker>
         ))}
       </MapContainer>
+      <div style={{
+        position: "absolute", top: 10, right: 10, zIndex: 500,
+        background: "#fff", color: "#172554", padding: "8px 10px",
+        borderRadius: 6, boxShadow: "0 1px 5px #0003", fontSize: 12,
+        maxWidth: "65%", lineHeight: 1.4,
+      }} aria-label="Route legend">
+        {tripList.length > 0 && <strong>{tripList.length} collection trip{tripList.length !== 1 ? "s" : ""}</strong>}
+        {roadCount > 0 && <div><span style={{ color: "#2f6fb0", fontWeight: 700 }}>━</span> Road-based (solid): {roadCount}</div>}
+        {estimatedLines.length > 0 && <div><span style={{ color: "#b45309", fontWeight: 700 }}>┄</span> {tripList.length ? `Estimated (dashed): ${estimatedLines.length}` : "Legacy straight-line route"}.</div>}
+        {depotPosition && <div>● Depot (start / return)</div>}
+        {estimatedLines.length > 0 && <div>Dashed paths are not driving directions.</div>}
+      </div>
     </div>
   );
 }

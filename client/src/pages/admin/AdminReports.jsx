@@ -3,11 +3,6 @@ import api, { assetUrl } from "../../services/api";
 
 const STATUSES = ["Pending", "InProgress", "Completed"];
 const WASTE_TYPES = ["cardboard", "glass", "metal", "paper", "plastic", "trash"];
-const REPORT_STATUSES = [
-  "Pending",
-  "InProgress",
-  "Completed",
-];
 
 export default function AdminReports() {
   const [reports, setReports] = useState([]);
@@ -259,29 +254,27 @@ function toggleLabel(label) {
                     onClick={() => openReport(r)}
                   />
                 </td>
-<<<<<<< HEAD
-                <td className="mono">{r.userId?.fullName || "Unknown"}</td>
-                <td className="mono">{r.city}</td>
-                <td>
+                <td data-label="Reporter" className="mono">{r.userId?.fullName || "Unknown"}</td>
+                <td data-label="City" className="mono">{r.city}</td>
+                <td data-label="Waste type">
                   <div style={{ textTransform: "capitalize" }}>
-                  {Array.isArray(r.wasteTypes)
-                    ? r.wasteTypes.length > 0
-                      ? r.wasteTypes.map(item => item.label).join(", ")
-                      : "No categories detected"
-                    : r.wasteType}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => openReport(r)}
-                  style={{ marginTop: "6px" }}
-                >
-                  View / Verify
-                </button>
+                    {Array.isArray(r.wasteTypes)
+                      ? r.wasteTypes.length > 0
+                        ? r.wasteTypes.map(item => item.label).join(", ")
+                        : "No categories detected"
+                      : r.wasteType}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openReport(r)}
+                    style={{ marginTop: "6px" }}
+                  >
+                    View / Verify
+                  </button>
                   {r.needsReview && <span className="needs-review-tag"> · flagged</span>}
                   {r.wasLabelCorrected && <span className="hint-success"> · corrected</span>}
                 </td>
-                <td className="mono">
+                <td data-label="Confidence" className="mono">
                   {r.wasLabelCorrected
                     ? "Verified"
                     : r.wasteTypes?.length === 0
@@ -290,56 +283,20 @@ function toggleLabel(label) {
                         ? `${(r.aiConfidence * 100).toFixed(0)}%`
                         : "—"}
                 </td>
-                <td>
-                <select
-                  value={r.status}
-                  onChange={(e) =>
-                    handleStatusChange(r._id, e.target.value)
-                  }
-                  className="role-pill-select"
-                >
-                  {REPORT_STATUSES.map((status) => (
-                    <option key={status} value={status}>
-                      {status === "InProgress" ? "In Progress" : status}
-                    </option>
-                  ))}
-                </select>
-              </td>
-                <td>
-=======
-                <td data-label="Reporter" className="mono">{r.userId?.fullName || "Unknown"}</td>
-                <td data-label="City" className="mono">{r.city}</td>
-                <td data-label="Waste type">
+                <td data-label="Status">
                   <select
-                    value={r.wasteType}
-                    onChange={(e) => handleCorrect(r._id, e.target.value)}
+                    value={r.status}
+                    onChange={(e) => handleStatusChange(r._id, e.target.value)}
                     className="role-pill-select"
                   >
-                    {WASTE_TYPES.map((t) => (
-                      <option key={t} value={t}>{t}</option>
+                    {STATUSES.map((status) => (
+                      <option key={status} value={status}>
+                        {status === "InProgress" ? "In Progress" : status}
+                      </option>
                     ))}
                   </select>
-                  {r.needsReview && <span className="needs-review-tag"> · flagged</span>}
-                  {r.wasLabelCorrected && <span className="hint-success"> · corrected</span>}
                 </td>
-                <td data-label="Confidence" className="mono">{(r.aiConfidence * 100).toFixed(0)}%</td>
-                <td data-label="Status">
-  <select
-    value={r.status}
-    onChange={(e) =>
-      handleStatusChange(r._id, e.target.value)
-    }
-    className="role-pill-select"
-  >
-    {REPORT_STATUSES.map((status) => (
-      <option key={status} value={status}>
-        {status === "InProgress" ? "In Progress" : status}
-      </option>
-    ))}
-  </select>
-</td>
                 <td className="cell-actions">
->>>>>>> origin/improve-responsive-ui
                   <button onClick={() => handleDelete(r._id)} className="btn-danger">Delete</button>
                 </td>
               </tr>
