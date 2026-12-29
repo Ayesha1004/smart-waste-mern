@@ -7,9 +7,49 @@ const trashReportSchema = new mongoose.Schema(
     description: { type: String, default: "" },
 
     // AI classification results (Phase 2 fine-tuned model)
-    wasteType: { type: String, required: true },
-    aiConfidence: { type: Number, required: true },
-    needsReview: { type: Boolean, default: false }, // true if aiConfidence < 40%
+    // AI classification results
+wasteType: {
+  type: String,
+  required: true,
+},
+
+aiConfidence: {
+  type: Number,
+  required: true,
+},
+
+// Multi-label classification results
+wasteTypes: {
+  type: [
+    {
+      _id: false,
+      label: {
+        type: String,
+        enum: [
+          "cardboard",
+          "glass",
+          "metal",
+          "paper",
+          "plastic",
+          "trash",
+        ],
+        required: true,
+      },
+      confidence: {
+        type: Number,
+        min: 0,
+        max: 1,
+        default: null,
+      },
+    },
+  ],
+  default: undefined,
+},
+
+needsReview: {
+  type: Boolean,
+  default: false,
+},
 
     latitude: { type: Number, required: true },
     longitude: { type: Number, required: true },
@@ -31,5 +71,6 @@ const trashReportSchema = new mongoose.Schema(
 trashReportSchema.index({ status: 1 });
 trashReportSchema.index({ city: 1 });
 trashReportSchema.index({ userId: 1 });
+trashReportSchema.index({ "wasteTypes.label": 1 });
 
 export default mongoose.model("TrashReport", trashReportSchema);

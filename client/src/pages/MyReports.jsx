@@ -24,15 +24,17 @@ export default function MyReports() {
         <h2>My Reports</h2>
       </div>
 
-      <div className="report-filter-tabs">
+      <div className="report-filter-tabs" role="group" aria-label="Filter reports by status">
         {FILTERS.map((f) => (
-          <span
+          <button
+            type="button"
             key={f}
             className={`filter-tab ${filter === f ? "active" : ""}`}
+            aria-pressed={filter === f}
             onClick={() => setFilter(f)}
           >
-            {f}
-          </span>
+            {f === "InProgress" ? "In progress" : f}
+          </button>
         ))}
       </div>
 
@@ -44,9 +46,30 @@ export default function MyReports() {
         <div className="report-list">
           {reports.map((r) => (
             <Link to={`/my-reports/${r._id}`} key={r._id} className="report-card">
-              <img src={assetUrl(r.imageUrl)} alt="" className="report-thumb" />
+              <img src={assetUrl(r.imageUrl)} alt="" className="report-thumb" loading="lazy" />
               <div className="report-card-body">
-                <p className="report-card-desc">{r.description || `Reported: ${r.wasteType}`}</p>
+                <p className="report-card-desc">
+  {r.description || "Waste Report"}
+</p>
+
+<p
+  className="report-card-meta"
+  style={{ textTransform: "capitalize" }}
+>
+  {r.wasLabelCorrected ? "Verified: " : "Predicted: "}
+
+  {Array.isArray(r.wasteTypes)
+    ? r.wasteTypes.length > 0
+      ? r.wasteTypes.map(item =>
+          item.label +
+          (!r.wasLabelCorrected &&
+            Number.isFinite(item.confidence)
+            ? ` (${(item.confidence * 100).toFixed(1)}%)`
+            : "")
+        ).join(", ")
+      : "No categories detected"
+    : r.wasteType}
+</p>
                 <p className="report-card-meta">
                   {new Date(r.reportedAt).toLocaleDateString()} · {r.city}
                   {r.needsReview && <span className="needs-review-tag"> · Needs review</span>}
