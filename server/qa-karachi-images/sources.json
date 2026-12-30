@@ -1,0 +1,260 @@
+[
+  {
+    "file": "photo_01.jpg",
+    "source": "taco_00764.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_02.jpg",
+    "source": "taco_01111.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_03.jpg",
+    "source": "taco_00745.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_04.jpg",
+    "source": "taco_00080.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_05.jpg",
+    "source": "taco_00997.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_06.jpg",
+    "source": "taco_00201.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_07.jpg",
+    "source": "taco_00839.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_08.jpg",
+    "source": "taco_00533.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_09.jpg",
+    "source": "taco_01364.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_10.jpg",
+    "source": "taco_00009.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_11.jpg",
+    "source": "taco_00881.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_12.jpg",
+    "source": "taco_00202.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_13.jpg",
+    "source": "taco_01337.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "local_01.jpg",
+    "source": "WhatsApp Image 2026-12-10 at 5.24.03 PM.jpeg",
+    "split": "user_shared_local",
+    "transformed": "resized, EXIF stripped"
+  },
+  {
+    "file": "local_02.jpg",
+    "source": "WhatsApp Image 2026-12-13 at 9.55.26 PM.jpeg",
+    "split": "user_shared_local",
+    "transformed": "resized, EXIF stripped"
+  },
+  {
+    "file": "local_03.jpg",
+    "source": "WhatsApp Image 2026-12-13 at 9.56.41 PM.jpeg",
+    "split": "user_shared_local",
+    "transformed": "resized, EXIF stripped"
+  },
+  {
+    "file": "local_04.jpg",
+    "source": "WhatsApp Image 2026-12-15 at 1.06.13 PM.jpeg",
+    "split": "user_shared_local",
+    "transformed": "resized, EXIF stripped"
+  },
+  {
+    "file": "local_05.jpg",
+    "source": "WhatsApp Image 2026-12-15 at 1.06.16 PM.jpeg",
+    "split": "user_shared_local",
+    "transformed": "resized, EXIF stripped"
+  },
+  {
+    "file": "local_06.jpg",
+    "source": "WhatsApp Image 2026-12-15 at 1.06.18 PM.jpeg",
+    "split": "user_shared_local",
+    "transformed": "resized, EXIF stripped"
+  },
+  {
+    "file": "local_07.jpg",
+    "source": "WhatsApp Image 2026-12-15 at 1.06.20 PM.jpeg",
+    "split": "user_shared_local",
+    "transformed": "resized, EXIF stripped"
+  },
+  {
+    "file": "local_08.jpg",
+    "source": "WhatsApp Image 2026-12-15 at 1.06.21 PM.jpeg",
+    "split": "user_shared_local",
+    "transformed": "resized, EXIF stripped"
+  },
+  {
+    "file": "local_09.jpg",
+    "source": "WhatsApp Image 2026-12-15 at 1.06.24 PM (1).jpeg",
+    "split": "user_shared_local",
+    "transformed": "resized, EXIF stripped"
+  },
+  {
+    "file": "local_10.jpg",
+    "source": "WhatsApp Image 2026-12-15 at 1.06.24 PM.jpeg",
+    "split": "user_shared_local",
+    "transformed": "resized, EXIF stripped"
+  },
+  {
+    "file": "photo_14.jpg",
+    "source": "taco_00348.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_15.jpg",
+    "source": "taco_01211.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_16.jpg",
+    "source": "taco_00455.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_17.jpg",
+    "source": "taco_01336.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_18.jpg",
+    "source": "taco_01465.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_19.jpg",
+    "source": "taco_00838.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_20.jpg",
+    "source": "taco_00677.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_21.jpg",
+    "source": "taco_01244.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_22.jpg",
+    "source": "taco_00385.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_23.jpg",
+    "source": "taco_00132.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_24.jpg",
+    "source": "taco_00783.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_25.jpg",
+    "source": "taco_01079.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_26.jpg",
+    "source": "taco_00064.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_27.jpg",
+    "source": "taco_00075.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_28.jpg",
+    "source": "taco_00763.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_29.jpg",
+    "source": "taco_01101.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_30.jpg",
+    "source": "taco_00879.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_31.jpg",
+    "source": "taco_00730.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_32.jpg",
+    "source": "taco_01316.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  },
+  {
+    "file": "photo_33.jpg",
+    "source": "taco_00205.jpg",
+    "split": "old_development",
+    "transformed": "resized, EXIF stripped; demonstration only"
+  }
+]

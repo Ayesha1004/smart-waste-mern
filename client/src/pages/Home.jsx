@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import NotificationPanel from "../components/NotificationPanel";
 import { useAuth } from "../context/AuthContext";
 
 const ACTIONS = [
@@ -13,6 +14,7 @@ export default function Home() {
 
   return (
     <div className="page">
+      {user && <NotificationPanel key={user._id || user.id || user.email} accountKey={user._id || user.id || user.email || user.fullName} />}
       <section className="hero">
         <div className="hero-eyebrow">Smart Waste Management</div>
         <h2>Hello, {firstName}</h2>

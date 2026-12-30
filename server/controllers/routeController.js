@@ -1,5 +1,6 @@
 import Route from "../models/Route.js";
 import TrashReport from "../models/TrashReport.js";
+import { changeReportStatuses, runStatusTransaction } from "../services/reportStatusNotifications.js";
 import { optimizeRoute } from "../services/routeOptimizer.js";
 
 const DEPOT = { latitude: 25.027917, longitude: 67.026833 }; //jam chakro landfill
@@ -193,85 +194,42 @@ export async function updateRouteStatus(req, res) {
   try {
     const { status } = req.body;
 
-    const route = await Route.findById(req.params.id);
-
-    if (!route) {
-      return res.status(404).json({
-        message: "Route not found",
-      });
-    }
-
-    // Validate the requested status transition.
-    if (!VALID_TRANSITIONS[route.status]?.includes(status)) {
-      return res.status(400).json({
-        message: `Invalid status transition from ${route.status} to ${status}`,
-      });
-    }
-
-    // Retrieve all report IDs associated with the route.
-    const reportIds = route.stops.map(
-      (stop) => stop.reportId
-    );
-
-    // Check for conflicting active routes before reactivation.
-    if (status === "Pending" || status === "InProgress") {
-      const conflictingRoute = await Route.exists({
-        _id: { $ne: route._id },
-        status: { $in: ["Pending", "InProgress"] },
-        "stops.reportId": { $in: reportIds },
-      });
-
-      if (conflictingRoute) {
-        return res.status(409).json({
-          message: "Some reports are already assigned to another active route",
-        });
+    const result = await runStatusTransaction(async (session) => {
+      const route = await Route.findById(req.params.id).session(session);
+      if (!route) return { httpStatus: 404, message: "Route not found" };
+      if (!VALID_TRANSITIONS[route.status]?.includes(status)) {
+        return { httpStatus: 400, message: `Invalid status transition from ${route.status} to ${status}` };
       }
-    }
 
-    // Starting a route:
-    // Move pending reports into InProgress.
-    if (status === "InProgress") {
-      await TrashReport.updateMany(
-        {
-          _id: { $in: reportIds },
-          status: "Pending",
-        },
-        {
-          $set: { status: "InProgress" },
+      const reportIds = route.stops.map(stop => stop.reportId);
+      if (status === "Pending" || status === "InProgress") {
+        const conflictingRoute = await Route.exists({
+          _id: { $ne: route._id },
+          status: { $in: ["Pending", "InProgress"] },
+          "stops.reportId": { $in: reportIds },
+        }).session(session);
+        if (conflictingRoute) {
+          return { httpStatus: 409, message: "Some reports are already assigned to another active route" };
         }
-      );
+      }
+
+      let notifications = [];
+      const reportFilter = { _id: { $in: reportIds } };
+      if (status === "InProgress") {
+        notifications = await changeReportStatuses({ ...reportFilter, status: "Pending" }, status, session);
+      } else if (status === "Completed" || status === "Pending") {
+        notifications = await changeReportStatuses(reportFilter, status, session);
+      }
+      // Archived routes preserve their report statuses.
+      route.status = status;
+      await route.save({ session });
+      return { route, notifications };
+    });
+
+    if (result.httpStatus) {
+      return res.status(result.httpStatus).json({ message: result.message });
     }
-
-    // Completing a route:
-    // Complete every report associated with it.
-    else if (status === "Completed") {
-      await TrashReport.updateMany(
-        {
-          _id: { $in: reportIds },
-        },
-        {
-          $set: { status: "Completed" },
-        }
-      );
-    }
-
-    // Resetting or reopening a route:
-    // Return all associated reports to Pending.
-    else if (status === "Pending") {
-      await TrashReport.updateMany(
-        {
-          _id: { $in: reportIds },
-        },
-        {
-          $set: { status: "Pending" },
-        }
-      );
-    }
-
-    // Archived routes preserve existing report statuses.
-
-    route.status = status;
-    await route.save();
+    const { route } = result;
 
     return res.status(200).json({
       message: "Route status updated successfully",

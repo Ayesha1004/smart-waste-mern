@@ -4,6 +4,7 @@ import crypto from "crypto";
 import { fileURLToPath } from "url";
 import TrashReport from "../models/TrashReport.js";
 import Route from "../models/Route.js";
+import { changeReportStatuses, runStatusTransaction } from "../services/reportStatusNotifications.js";
 import { extractGpsCoordinates } from "../services/exifService.js";
 import { getCityFromCoordinates } from "../services/geocodingService.js";
 import { classifyWaste } from "../services/aiClassifierService.js";
@@ -193,11 +194,11 @@ function determineRouteStatusFromReports(reportStatuses) {
   return "InProgress";
 }
 
-async function cascadeStatusToRoute(reportId) {
+async function cascadeStatusToRoute(reportId, session) {
   const routes = await Route.find({
     "stops.reportId": reportId,
     status: { $ne: "Archived" },
-  }).populate("stops.reportId");
+  }).session(session).populate({ path: "stops.reportId", options: { session } });
 
   for (const route of routes) {
     const statuses = route.stops
@@ -209,7 +210,7 @@ async function cascadeStatusToRoute(reportId) {
 
     if (route.status !== newRouteStatus) {
       route.status = newRouteStatus;
-      await route.save();
+      await route.save({ session });
     }
   }
 }
@@ -223,24 +224,24 @@ export async function adminUpdateReportStatus(req, res) {
   try {
     const { status } = req.body;
 
-    const report = await TrashReport.findById(req.params.id);
-
-    if (!report) {
-      return res.status(404).json({
-        message: "Report not found",
-      });
+    const result = await runStatusTransaction(async (session) => {
+      const current = await TrashReport.findById(req.params.id).session(session);
+      if (!current) return { httpStatus: 404, message: "Report not found" };
+      if (!VALID_TRANSITIONS[current.status]?.includes(status)) {
+        return {
+          httpStatus: 400,
+          message: `Invalid status transition from ${current.status} to ${status}`,
+        };
+      }
+      const notifications = await changeReportStatuses({ _id: current._id }, status, session);
+      await cascadeStatusToRoute(current._id, session);
+      const report = await TrashReport.findById(current._id).session(session);
+      return { report, notifications };
+    });
+    if (result.httpStatus) {
+      return res.status(result.httpStatus).json({ message: result.message });
     }
-
-    if (!VALID_TRANSITIONS[report.status]?.includes(status)) {
-      return res.status(400).json({
-        message: `Invalid status transition from ${report.status} to ${status}`,
-      });
-    }
-
-    report.status = status;
-    await report.save();
-
-    await cascadeStatusToRoute(report._id);
+    const { report } = result;
 
     return res.status(200).json({
       message: "Report status updated successfully",
