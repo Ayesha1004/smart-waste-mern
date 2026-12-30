@@ -20,8 +20,16 @@ export default function ReportDetail() {
   if (loading) return <div className="page-loading">Loading...</div>;
   if (error) return <div className="page"><div className="alert-error">{error}</div></div>;
   if (!report) return null;
-
-  const confidence = report.aiConfidence * 100;
+  // Preserve an explicitly empty multilabel result; fall back only for legacy reports.
+  const labels = Array.isArray(report.wasteTypes)
+    ? report.wasteTypes
+    : report.wasteType
+      ? [{ label: report.wasteType, confidence: report.aiConfidence }]
+      : [];
+  const confidence = !report.wasLabelCorrected && labels.length > 0 &&
+    Number.isFinite(report.aiConfidence)
+    ? report.aiConfidence * 100
+    : null;
 
   return (
     <div className="page page--wide">
@@ -29,7 +37,7 @@ export default function ReportDetail() {
 
       <div className="page-header page-header--row detail-header">
         <div>
-          <h2>{report.description || `Reported: ${report.wasteType}`}</h2>
+          <h2>{report.description || (labels.length ? `Reported: ${labels.map(item => item.label).join(", ")}` : "Waste report")}</h2>
           <p>
             {new Date(report.reportedAt).toLocaleDateString()}
             {report.city && ` · ${report.city}`}
@@ -41,23 +49,41 @@ export default function ReportDetail() {
       </div>
 
       {report.needsReview && (
-        <div className="alert-warning">This report was flagged for manual review due to low AI confidence.</div>
+        <div className="alert-warning">This classification requires manual verification.</div>
       )}
 
       <div className="detail-stats">
         <div className="detail-stat">
-          <div className="detail-stat-label">Waste type</div>
-          <div className="detail-stat-value detail-stat-value--cap">{report.wasteType}</div>
+          <div className="detail-stat-label">
+            {report.wasLabelCorrected ? "Verified waste types" : "Predicted waste types"}
+          </div>
+          {labels.length === 0 ? (
+            <div className="detail-stat-value">No categories detected</div>
+          ) : (
+            <ul style={{ margin: "0.5rem 0 0", paddingLeft: "1.2rem" }}>
+              {labels.map((item) => (
+                <li key={item.label} style={{ textTransform: "capitalize" }}>
+                  {item.label}
+                  {!report.wasLabelCorrected && Number.isFinite(item.confidence) &&
+                    ` — ${(item.confidence * 100).toFixed(1)}%`}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div className="detail-stat">
-          <div className="detail-stat-label">AI confidence</div>
-          <div className="detail-stat-value">{confidence.toFixed(1)}%</div>
-          <div className="stat-bar">
-            <div
-              className={`stat-bar-fill ${report.needsReview ? "stat-bar-fill--pending" : "stat-bar-fill--completed"}`}
-              style={{ width: `${Math.min(confidence, 100)}%` }}
-            />
+          <div className="detail-stat-label">AI confidence (primary label)</div>
+          <div className="detail-stat-value">
+            {report.wasLabelCorrected ? "Verified" : confidence === null ? "—" : `${confidence.toFixed(1)}%`}
           </div>
+          {confidence !== null && (
+            <div className="stat-bar">
+              <div
+                className={`stat-bar-fill ${report.needsReview ? "stat-bar-fill--pending" : "stat-bar-fill--completed"}`}
+                style={{ width: `${Math.max(0, Math.min(confidence, 100))}%` }}
+              />
+            </div>
+          )}
         </div>
         <div className="detail-stat">
           <div className="detail-stat-label">Reported</div>

@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import morgan from "morgan"
 import { connectDB } from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
@@ -9,6 +10,7 @@ import trashReportRoutes from "./routes/trashReportRoutes.js";
 import path from "path";
 import { fileURLToPath } from "url";
 import dns from 'dns';
+
 
 dns.setServers(["1.1.1.1", "8.8.8.8"]);
 
@@ -19,14 +21,18 @@ dotenv.config({ path: path.join(__dirname, ".env") });
 connectDB();
 
 const app = express();
+app.use(morgan("dev"));
 
-app.use(
-  cors({
-    // Comma-separated list; the Android (Capacitor) app is served from http://localhost
-    origin: (process.env.CLIENT_ORIGIN || "http://localhost:5173,http://localhost").split(","),
-    credentials: true,
-  })
-);
+app.use(cors({
+  origin: [
+    "http://localhost:5173",
+    "http://localhost",
+    "https://localhost"
+  ],
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+}));
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);

@@ -1,0 +1,18 @@
+{
+  "classes": [
+    "cardboard",
+    "glass",
+    "metal",
+    "paper",
+    "plastic",
+    "trash"
+  ],
+  "thresholds": {
+    "cardboard": 0.5,
+    "glass": 0.1,
+    "metal": 0.2,
+    "paper": 0.45,
+    "plastic": 0.05,
+    "trash": 0.25
+  }
+}

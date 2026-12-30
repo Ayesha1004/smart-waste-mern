@@ -6,15 +6,46 @@ import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Adjust this path if you place ai-models/ somewhere other than server/ai-models/
-const MODEL_DIR = path.join(__dirname, "..", "ai-models", "waste-classifier");
+const MODEL_ROOT = path.join(
+  __dirname, "..", "ai-models"
+);
 
-// Must exactly match the class_indices order printed during training
-// (Colab notebook, Step 4). Do not reorder without re-checking that output.
-const CLASSES = ["cardboard", "glass", "metal", "paper", "plastic", "trash"];
+const CLASSES = [
+  "cardboard", "glass", "metal",
+  "paper", "plastic", "trash"
+];
 
-const CONFIDENCE_THRESHOLD = 0.4; // below this, report is flagged needsReview
+const CONFIDENCE_THRESHOLD = 0.4;
 
 let modelInstance = null;
+
+function getModelConfig() {
+  const folder =
+    process.env.AI_MODEL_DIR || "waste-classifier";
+
+  if (
+    folder !== "waste-classifier" &&
+    folder !== "waste-classifier-multilabel"
+  ) {
+    throw new Error("Invalid AI_MODEL_DIR");
+  }
+
+  const modelDir = path.join(MODEL_ROOT, folder);
+
+  const isMultiLabel =
+    folder === "waste-classifier-multilabel";
+
+  const config = isMultiLabel
+    ? JSON.parse(
+        fs.readFileSync(
+          path.join(modelDir, "thresholds.json"),
+          "utf8"
+        )
+      )
+    : { classes: CLASSES, thresholds: null };
+
+  return { modelDir, isMultiLabel, ...config };
+}
 
 /**
  * Plain @tensorflow/tfjs has no built-in local-disk model loader (that
@@ -55,13 +86,19 @@ function createNodeIOHandler(modelDir) {
   };
 }
 
-async function getModel() {
+async function getModel(modelDir) {
   if (!modelInstance) {
-    console.log("Loading fine-tuned waste classifier (Phase 2 model)...");
-    modelInstance = await tf.loadLayersModel(createNodeIOHandler(MODEL_DIR));
-    console.log("Waste classifier ready.");
+    console.log("Loading waste classifier:", modelDir);
+
+    modelInstance = tf.loadLayersModel(
+      createNodeIOHandler(modelDir)
+    ).catch((error) => {
+      modelInstance = null;
+      throw error;
+    });
   }
-  return modelInstance;
+
+  return await modelInstance;
 }
 
 async function bufferToTensor(imageBuffer) {
@@ -87,28 +124,77 @@ async function bufferToTensor(imageBuffer) {
  * follow-up rather than trusting a low-confidence guess blindly.
  */
 export async function classifyWaste(imageBuffer) {
-  const model = await getModel();
+  const config = getModelConfig();
+
+  const model = await getModel(config.modelDir);
   const inputTensor = await bufferToTensor(imageBuffer);
 
+  let predictionTensor;
+
   try {
-    const predictionTensor = model.predict(inputTensor);
-    const probabilities = await predictionTensor.data();
-    predictionTensor.dispose();
+    predictionTensor = model.predict(inputTensor);
 
-    const allPredictions = CLASSES.map((label, i) => ({
-      wasteType: label,
-      confidence: probabilities[i],
-    })).sort((a, b) => b.confidence - a.confidence);
+    const probabilities = Array.from(
+      await predictionTensor.data()
+    );
 
+    if (probabilities.length !== config.classes.length) {
+      throw new Error("Model output and class count mismatch");
+    }
+
+    const allPredictions = config.classes
+      .map((label, i) => ({
+        wasteType: label,
+        confidence: probabilities[i],
+      }))
+      .sort((a, b) => b.confidence - a.confidence);
+
+    // Multi-label model
+    if (config.isMultiLabel) {
+
+      const wasteTypes = allPredictions
+        .filter(item =>
+          item.confidence >=
+          config.thresholds[item.wasteType]
+        )
+        .map(item => ({
+          label: item.wasteType,
+          confidence: item.confidence,
+        }));
+
+      const top = wasteTypes[0] || {
+        label: allPredictions[0].wasteType,
+        confidence: allPredictions[0].confidence,
+      };
+
+      return {
+        wasteTypes,
+        wasteType: top.label,
+        confidence: top.confidence,
+        aiConfidence: top.confidence,
+        needsReview: wasteTypes.length === 0,
+        allPredictions,
+      };
+    }
+
+    // Original single-label model
     const top = allPredictions[0];
 
     return {
+      wasteTypes: [{
+        label: top.wasteType,
+        confidence: top.confidence,
+      }],
       wasteType: top.wasteType,
       confidence: top.confidence,
-      needsReview: top.confidence < CONFIDENCE_THRESHOLD,
+      aiConfidence: top.confidence,
+      needsReview:
+        top.confidence < CONFIDENCE_THRESHOLD,
       allPredictions,
     };
+
   } finally {
+    predictionTensor?.dispose();
     inputTensor.dispose();
   }
 }

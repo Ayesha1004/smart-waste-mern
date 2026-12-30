@@ -121,6 +121,12 @@ export default function UploadTrash() {
     }
   }
 
+  const resultLabels = Array.isArray(result?.wasteTypes)
+    ? result.wasteTypes
+    : result?.wasteType
+      ? [{ label: result.wasteType, confidence: result.confidence }]
+      : [];
+
   const locationStatus = checkingLocation
     ? { tone: "info", text: "Checking photo for location data..." }
     : position
@@ -206,17 +212,31 @@ export default function UploadTrash() {
 
           {error && <div className="alert-error" role="alert">{error}</div>}
 
-          <button type="submit" form="upload-form" disabled={submitting || !!result}>
+          <button type="submit" form="upload-form" disabled={submitting || checkingLocation || !!result}>
             {submitting ? "Submitting..." : result ? "Report submitted" : "Submit report"}
           </button>
 
           {result && (
             <div className={`result-card ${result.needsReview ? "result-card--review" : ""}`} role="status">
-              <div className="result-card-label">Detected waste type</div>
-              <div className="result-card-type">{result.wasteType}</div>
-              <div className="result-card-meta">Confidence {(result.confidence * 100).toFixed(1)}%</div>
+              <div className="result-card-label">
+                {result.needsReview ? "Classification requires review" : "Detected waste types"}
+              </div>
+              {resultLabels.length === 0 ? (
+                <p>No waste categories passed their thresholds.</p>
+              ) : (
+                <ul style={{ margin: "0.5rem 0", paddingLeft: "1.2rem" }}>
+                  {resultLabels.map((item) => (
+                    <li key={item.label} style={{ textTransform: "capitalize" }}>
+                      {item.label}
+                      {Number.isFinite(item.confidence) && (
+                        <span className="result-card-meta"> — {(item.confidence * 100).toFixed(1)}%</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
               {result.needsReview && (
-                <p>Low confidence — this report has been flagged for manual review.</p>
+                <p>This report has been flagged for manual review.</p>
               )}
               <button type="button" onClick={() => navigate("/my-reports")} className="result-card-link">
                 View my reports →
