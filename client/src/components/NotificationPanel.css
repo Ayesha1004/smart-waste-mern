@@ -1,0 +1,21 @@
+.swms-notifications { margin: 0 0 16px; display: flex; flex-direction: column; align-items: flex-end; }
+.swms-notifications-toggle { display: inline-flex; align-items: center; gap: 9px; border: 1px solid #c5d8cf; background: #fff; color: #155c38; border-radius: 12px; padding: 12px 14px; cursor: pointer; font: inherit; font-weight: 600; }
+.swms-notifications-count { border-radius: 999px; padding: 3px 8px; font-size: 12px; background: #166534; color: #fff; }
+.swms-notifications-box { width: min(100%, 420px); margin-top: 8px; border: 1px solid #dce6df; border-radius: 14px; background: #fff; box-shadow: 0 6px 22px #153c2420; color: #22332a; overflow: hidden; }
+.swms-notifications-heading, .swms-notifications-item, .swms-notifications-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.swms-notifications-heading { padding: 14px; border-bottom: 1px solid #dce6df; }
+.swms-notifications-heading small { display: block; margin-top: 3px; }
+.swms-notifications small { font-size: 12px; color: #59675e; }
+.swms-notifications button:not(.swms-notifications-toggle) { border: 0; background: transparent; color: #166534; font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; padding: 8px 2px; }
+.swms-notifications button:disabled { opacity: .45; cursor: default; }
+.swms-notifications-list { list-style: none; padding: 0; margin: 0; max-height: 420px; overflow: auto; }
+.swms-notifications-list li { padding: 14px; border-bottom: 1px solid #dce6df; }
+.swms-notifications-list li:last-child { border-bottom: 0; }
+.swms-notifications-unread { background: #eff8f2; }
+.swms-notifications-dot { width: 8px; height: 8px; background: #188548; border-radius: 50%; flex-shrink: 0; }
+.swms-notifications-list p { margin: 6px 0; font-size: 14px; line-height: 1.45; }
+.swms-notifications-actions { margin-top: 8px; font-size: 13px; }
+.swms-notifications-actions a { color: #166534; text-decoration: underline; }
+.swms-notifications-error, .swms-notifications-empty { display: block; padding: 12px 14px; margin: 0; }
+.swms-notifications-error { color: #9c2020; }
+.swms-notifications-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
