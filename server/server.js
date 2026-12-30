@@ -1,4 +1,7 @@
 import express from "express";
+import { createServer } from "node:http";
+import notificationRoutes from "./routes/notificationRoutes.js";
+import { initNotificationSocket } from "./services/notificationSocket.js";
 import cors from "cors";
 import dotenv from "dotenv";
 import morgan from "morgan"
@@ -21,14 +24,17 @@ dotenv.config({ path: path.join(__dirname, ".env") });
 connectDB();
 
 const app = express();
+const httpServer = createServer(app);
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost",
+  "https://localhost"
+];
+initNotificationSocket(httpServer, allowedOrigins);
 app.use(morgan("dev"));
 
 app.use(cors({
-  origin: [
-    "http://localhost:5173",
-    "http://localhost",
-    "https://localhost"
-  ],
+  origin: allowedOrigins,
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"]
@@ -41,6 +47,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/trashreport", trashReportRoutes);
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 app.use("/api/route", routeRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 app.get("/api/health", (req, res) => res.json({ status: "ok" }));
 
@@ -51,4 +58,4 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+httpServer.listen(PORT, () => console.log(`Server running on port ${PORT}`));
